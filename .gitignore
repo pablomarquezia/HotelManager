@@ -1,10 +1,35 @@
+# Build outputs
 debug.lnx/
 release.lnx/
 *.o
 *.bin
+
+# Data files (generated at runtime)
 *.dat
-*.zip
+comprobante.txt
+
+# Backups and temporary files
 *backup*
 *.bak
+*.backup
+*.orig
+*.tmp
+*~
+.*.swp
+.*.swo
 *.recovery-*
+
+# Backup file patterns (WinHotel, wxfb_project, etc.)
+*.pre_*
+*.pre-*
+*.antes_*
+*.bak_*
+*_bak*
+
+# IDE / ZinjaI
+*.flg
+*.layout
 dist/
+
+# Distribution
+*.zip
