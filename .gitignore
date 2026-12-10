@@ -1,0 +1,10 @@
+debug.lnx/
+release.lnx/
+*.o
+*.bin
+*.dat
+*.zip
+*backup*
+*.bak
+*.recovery-*
+dist/

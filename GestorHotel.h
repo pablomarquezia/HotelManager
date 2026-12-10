@@ -1,0 +1,158 @@
+#ifndef GESTORHOTEL_H
+#define GESTORHOTEL_H
+
+#include <string>
+#include <vector>
+#include "Fecha.h"
+#include "FechaHora.h"
+#include "Habitacion.h"
+#include "Huesped.h"
+#include "Reserva.h"
+#include "Estadia.h"
+#include "Pago.h"
+
+using namespace std;
+
+enum class ResultadoOperacion {
+	Correcto,
+	DatosInvalidos,
+	YaExiste,
+	NoExiste,
+	TieneReservas,
+	TieneDatosAsociados
+};
+
+enum class FiltroTipoHabitacion {
+	Todas,
+	Estandar,
+	Suite,
+	Compartida
+};
+
+struct ResumenEstadisticas {
+	unsigned int total;
+	unsigned int disponibles;
+	unsigned int reservas;
+	unsigned int estadiasActivas;
+	unsigned int huespedesHospedados;
+	float ingresos;          // total estimado de reservas activas/futuras
+	float ingresosCobrados;  // pagos netos registrados
+	float saldoPendiente;    // total - pagos, solo saldos positivos
+};
+
+class GestorHotel {
+public:
+	GestorHotel();
+
+	void CargarDesdeArchivo();
+	void GuardarEnArchivo();
+
+	Habitacion* BuscarHabitacion(unsigned int numero) const;
+	ResultadoOperacion AgregarHabitacion(Habitacion* h);
+	ResultadoOperacion AgregarHuesped(const Huesped& h);
+	ResultadoOperacion AgregarReserva(const Reserva& r);
+	const vector<Habitacion*>& getHabitaciones() const;
+	const vector<Huesped>& getHuespedes() const;
+	const vector<Reserva>& getReservas() const;
+	const vector<Estadia>& getEstadias() const;
+	const vector<Pago>& getPagos() const;
+	const Reserva* BuscarReservaPorId(unsigned int idReserva) const;
+	Reserva* BuscarReservaPorId(unsigned int idReserva);
+	const Estadia* BuscarEstadiaPorReserva(unsigned int idReserva) const;
+	bool ReservaTieneDatosAsociados(unsigned int idReserva) const;
+	float TotalPagadoReserva(unsigned int idReserva) const;
+	float SaldoPendienteReserva(unsigned int idReserva) const;
+
+	// Validaciones de reglas de negocio
+	ResultadoOperacion validarHuesped(const Huesped& h) const;
+	ResultadoOperacion validarHabitacion(const Habitacion* h) const;
+	ResultadoOperacion validarReserva(const Reserva& r) const;
+
+	// Modificaciones y bajas
+	ResultadoOperacion ModificarHabitacion(unsigned int numero, Habitacion* nueva);
+	ResultadoOperacion EliminarHabitacion(unsigned int numero);
+	bool HabitacionTieneReservas(unsigned int numero) const;
+	bool HabitacionDisponibleEnRango(unsigned int numero, const Fecha& checkIn,
+	                                 const Fecha& checkOut,
+	                                 unsigned int cantidadHuespedes = 1) const;
+	unsigned int HabitacionCapacidadLibreEnRango(unsigned int numero,
+	                                             const Fecha& checkIn,
+	                                             const Fecha& checkOut) const;
+
+	// Disponibilidad y resumen de estado para una fecha concreta.
+	bool HabitacionDisponibleHoy(unsigned int numero, const Fecha& hoy,
+	                             unsigned int cantidadHuespedes = 1) const;
+	ResumenEstadisticas CalcularResumen(FiltroTipoHabitacion filtro, const Fecha& hoy) const;
+
+	const Huesped* BuscarHuesped(unsigned int dni) const;
+	const Huesped* BuscarHuesped(const std::string& dniBuscado) const; // una mejor implementacion
+	ResultadoOperacion ModificarHuesped(unsigned int dni, const Huesped& datos);
+	ResultadoOperacion EliminarHuesped(unsigned int dni);
+	bool HuespedTieneReservas(unsigned int dni) const;
+	bool HuespedTieneEstadias(unsigned int dni) const;
+
+	ResultadoOperacion EliminarReserva(size_t indice);
+	// Baja forzada para reservas que vencieron sin check-in. Conserva los pagos
+	// registrados (el cliente pierde el dinero si habia pagado).
+	ResultadoOperacion EliminarReservaNoShow(unsigned int idReserva);
+	ResultadoOperacion RegistrarCheckIn(unsigned int idReserva, const FechaHora& fechaHora,
+	                                    const vector<Huesped>& huespedes,
+	                                    const string& usuario);
+	ResultadoOperacion RegistrarCheckOut(unsigned int idReserva, const Fecha& fecha,
+	                                     const string& usuario);
+	ResultadoOperacion RegistrarPago(unsigned int idReserva, float monto,
+	                                 MetodoPago metodo, const Fecha& fecha,
+	                                 const string& usuario,
+	                                 const string& observaciones = "");
+	// Modifica la salida y la cantidad de huéspedes de una reserva. Si se
+	// extiende la estadía o se suman huéspedes, valida disponibilidad excluyendo
+	// la propia reserva; si solo se acorta o se reducen huéspedes, no hace falta.
+	ResultadoOperacion ModificarReserva(size_t indice, const Fecha& nuevaSalida,
+	                                    unsigned int nuevaCantidadHuespedes);
+	ResultadoOperacion ModificarReservaSalida(size_t indice, const Fecha& nuevaSalida);
+	std::vector<size_t> BuscarReservasPorGrupo(unsigned int grupo) const;
+
+	// --- Simulador de tiempo: vencimiento de reservas ---
+	// Reservas cuyo dia de check-in es hoy y deben avisarse a las 12:00.
+	std::vector<unsigned int> ReservasParaAvisoVencimiento(const FechaHora& ahora) const;
+	// Reservas cuyo dia de check-in es hoy y deben darse de baja a las 15:00.
+	std::vector<unsigned int> ReservasParaBajaPorVencimiento(const FechaHora& ahora) const;
+	// Reservas finalizadas sin check-in registrado.
+	std::vector<unsigned int> ReservasFinalizadasSinCheckIn(const FechaHora& ahora) const;
+	// Devuelve los índices de reservas vencidas (pasó fechaVencimientoValida y no hay check-in)
+	std::vector<size_t> ReservasVencidas(const FechaHora& ahora) const;
+	// Devuelve los índices de reservas en ventana de late check-in
+	std::vector<size_t> ReservasEnVentanaLateCheckin(const FechaHora& ahora) const;
+	// Extender check-in a hora límite tarde (ej. 15:00 o 16:00) con precio ajustado
+	ResultadoOperacion ExtenderCheckIn(unsigned int idReserva, unsigned int nuevaHoraLimite,
+	                                     float precioLate);
+	// Verificar si una reserva puede hacerse check-in en la fecha/hora dada
+	bool EsValidaParaCheckIn(unsigned int idReserva, const FechaHora& fechaHora) const;
+	// Devuelve los índices de reservas cuyo día de check-in es hoy y no tienen estadía aún
+	std::vector<size_t> ReservasListasParaCheckIn(const FechaHora& ahora) const;
+	// Devuelve los índices de reservas con estadía EnCurso cuya fechaSalida programada ya pasó
+	std::vector<size_t> ReservasConEstadiaVencidaSinCheckOut(const Fecha& hoy) const;
+
+	// Calcula cargos extra pendientes para una reserva (early check-in + late check-out)
+	// que aún no se hayan registrado como pagos.
+	float CalcularCargosExtraPendientes(unsigned int idReserva, const FechaHora& ahora) const;
+
+	~GestorHotel();
+
+private:
+	void RelinkearReservas();
+	void AsignarIdYPrecio(Reserva& reserva);
+	Estadia* BuscarEstadiaPorReservaMutable(unsigned int idReserva);
+	unsigned int HabitacionOcupacionMaximaPorNoche(unsigned int numero) const;
+	bool HabitacionTieneReservasSolapadas(unsigned int numero) const;
+
+	vector<Habitacion*> m_habitaciones;
+	vector<Huesped> m_huespedes;
+	vector<Reserva> m_reservas;
+	vector<Estadia> m_estadias;
+	vector<Pago> m_pagos;
+	unsigned int m_siguiente_id_reserva;
+	unsigned int m_siguiente_id_pago;
+};
+
+#endif

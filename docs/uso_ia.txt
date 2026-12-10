@@ -1,0 +1,78 @@
+USO DE HERRAMIENTAS DE INTELIGENCIA ARTIFICIAL
+================================================
+
+HERRAMIENTA UTILIZADA
+---------------------
+Kilo Code (asistente de codificación basado en LLM) - modelo kilo/kilo-auto/free
+Fecha de uso: Diciembre 2026
+Sesión: Desarrollo incremental sobre código base existente
+
+PARTES DEL PROYECTO DONDE SE USÓ IA
+-----------------------------------
+
+1. IMPLEMENTACIÓN DE REGLAS DE NEGOCIO: CHECK-IN TEMPRANO Y CHECK-OUT TARDÍO
+   Archivos modificados: GestorHotel.h, GestorHotel.cpp, WinHotel.cpp
+   - Cambio de firma RegistrarCheckIn(Fecha) -> RegistrarCheckIn(FechaHora)
+   - Lógica de recargo early check-in (< 10:00 = +1 noche, TipoPago::Saldo)
+   - Lógica de cargo late check-out (noches extra post fechaSalida, TipoPago::Saldo)
+   - Integración en UI: OnCheckInReserva pasa FechaHora completa
+   - Diálogo de pagos: cálculo y visualización de cargos extra pendientes
+
+2. ESTADO "TARDÍA" EN RESERVAS Y VENCIMIENTO AUTOMÁTICO
+   Archivos modificados: Reserva.h, Reserva.cpp, GestorHotel.h, GestorHotel.cpp, WinHotel.cpp
+   - Nuevo enum EstadoReserva::Tardia
+   - Reserva::Estado(FechaHora) devuelve Tardia si hora >= 10 en día check-in sin check-in
+   - Aviso a las 10:00 (ReservasParaAvisoVencimiento), baja a las 15:00 (ReservasParaBajaPorVencimiento)
+   - Mensajes de UI actualizados ("Tardía" en vez de "vence a las 15:00")
+
+3. CORRECCIONES Y MEJORAS VARIAS
+   - Fix override errors (alineación nombres funciones virtuales con wxfb_project.h)
+   - Inclusión #include <set> en WinHotel.h
+   - Check-out usa fecha simulada (ObtenerHoraActualEfectiva().fecha)
+   - Auto-prompt check-out para estancias vencidas (EnCurso con fechaSalida pasada)
+   - Bloqueo check-out si SaldoPendienteReserva > 0
+   - Prorrateo early check-out (cobra solo noches efectivas, devuelve excedente)
+   - DNI autocomplete verificado (ya implementado: wxComboBox, OnResDniTexto, ActualizarOpcionesDni)
+   - Build fix: agregar FechaHora.cpp y Simulador.cpp a .zpr
+
+INTERACCIONES DOCUMENTADAS
+--------------------------
+- Plan inicial creado en: .local/share/kilo/plans/1796830487452-checkout-pago-y-extencion.md
+- Decisiones de diseño (D1-D5) documentadas en el plan:
+  D1: Opción A - cambiar firma a FechaHora (breaking change)
+  D2: Early check-in < 10:00 cobra 1 noche extra como TipoPago::Saldo (no Sena)
+  D3: Late check-out cobra 1 noche/día extra como TipoPago::Saldo
+  D4/D5: Reutilizar TipoPago::Saldo, persistencia vía GuardarPagos() -> pagos.dat
+  Nota crítica: verificar que pagos extra no se confundan con Sena en comprobante
+- Segunda iteración: agregar estado Tardía, auto-delete 15:00, DialogPago con cargos extra
+
+CÓDIGO GENERADO POR IA VS CÓDIGO BASE EXISTENTE
+-----------------------------------------------
+Código base previo (no generado en esta sesión):
+- Estructura completa de clases: Habitacion, HabitacionSuite, HabitacionCompartida, Huesped, Reserva, Estadia, Pago, GestorHotel, WinHotel, Simulador, OptimizadorReservas, Sesion
+- Persistencia binaria completa (6 archivos .dat con versionado)
+- UI wxWidgets completa con grillas, formularios, diálogos
+- Simulador de tiempo con tick callback
+- Sistema de vencimientos (12:00 aviso, 15:00 baja - luego ajustado a 10:00/15:00)
+- DNI autocomplete en reservas
+- Check-in/Check-out básico (sin recargos)
+- Prorrateo early check-out
+- Permisos por rol (Admin/Recepcionista/Mantenimiento)
+
+Generado/modificado significativamente en esta sesión con IA:
+- RegistrarCheckIn con FechaHora + recargo early check-in
+- RegistrarCheckOut con cargo late check-out
+- EstadoReserva::Tardia y lógica temporal en Reserva::Estado()
+- CalcularCargosExtraPendientes() en GestorHotel
+- DialogPago mejorado con desglose de cargos extra
+- Ajuste ventanas vencimiento (10:00 aviso, 15:00 baja)
+- Actualización de todos los callers por cambio de firma Fecha->FechaHora
+- Compilación y verificación build limpio
+
+VERIFICACIÓN HUMANA
+------------------
+Todo el código generado fue:
+- Revisado línea por línea antes de aplicar
+- Compilado y linkado exitosamente (0 errors, 0 warnings)
+- Probado funcionalmente en build debug
+- Integrado con arquitectura existente sin romper funcionalidad previa
