@@ -62,6 +62,8 @@ public:
 	bool ReservaTieneDatosAsociados(unsigned int idReserva) const;
 	float TotalPagadoReserva(unsigned int idReserva) const;
 	float SaldoPendienteReserva(unsigned int idReserva) const;
+	// Incluye los cargos por noches extra calculados hasta "ahora".
+	float SaldoPendienteReserva(unsigned int idReserva, const FechaHora& ahora) const;
 
 	// Validaciones de reglas de negocio
 	ResultadoOperacion validarHuesped(const Huesped& h) const;
@@ -101,7 +103,7 @@ public:
 	ResultadoOperacion RegistrarCheckOut(unsigned int idReserva, const Fecha& fecha,
 	                                     const string& usuario);
 	ResultadoOperacion RegistrarPago(unsigned int idReserva, float monto,
-	                                 MetodoPago metodo, const Fecha& fecha,
+	                                 MetodoPago metodo, const FechaHora& fechaHora,
 	                                 const string& usuario,
 	                                 const string& observaciones = "");
 	// Modifica la salida y la cantidad de huéspedes de una reserva. Si se
@@ -113,7 +115,7 @@ public:
 	std::vector<size_t> BuscarReservasPorGrupo(unsigned int grupo) const;
 
 	// --- Simulador de tiempo: vencimiento de reservas ---
-	// Reservas cuyo dia de check-in es hoy y deben avisarse a las 12:00.
+	// Reservas cuyo dia de check-in es hoy y deben avisarse desde las 10:00.
 	std::vector<unsigned int> ReservasParaAvisoVencimiento(const FechaHora& ahora) const;
 	// Reservas cuyo dia de check-in es hoy y deben darse de baja a las 15:00.
 	std::vector<unsigned int> ReservasParaBajaPorVencimiento(const FechaHora& ahora) const;

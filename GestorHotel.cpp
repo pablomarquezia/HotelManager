@@ -708,6 +708,12 @@ float GestorHotel::SaldoPendienteReserva(unsigned int idReserva) const {
 	return r->CalcularTotal() - TotalPagadoReserva(idReserva);
 }
 
+float GestorHotel::SaldoPendienteReserva(unsigned int idReserva,
+                                         const FechaHora& ahora) const {
+	return SaldoPendienteReserva(idReserva) +
+	       CalcularCargosExtraPendientes(idReserva, ahora);
+}
+
 void GestorHotel::AsignarIdYPrecio(Reserva& reserva) {
 	if (reserva.getIdReserva() == 0) {
 		reserva.setIdReserva(m_siguiente_id_reserva++);
@@ -912,6 +918,23 @@ ResumenEstadisticas GestorHotel::CalcularResumen(FiltroTipoHabitacion filtro,
 		resumen.ingresosCobrados += pagado;
 		float saldo = r.CalcularTotal() - pagado;
 		if (saldo > 0.0f) resumen.saldoPendiente += saldo;
+		FechaHora ahora = FechaHora::DesdeFecha(hoy);
+		ahora.hora = 23; ahora.minuto = 59;
+		resumen.saldoPendiente += CalcularCargosExtraPendientes(r.getIdReserva(), ahora);
+	}
+
+	// Pagos retenidos de reservas dadas de baja por no-show: la reserva ya no
+	// existe, pero el importe cobrado no se reintegra.
+	if (filtro == FiltroTipoHabitacion::Todas) {
+		for (const Pago& p : m_pagos) {
+			if (BuscarReservaPorId(p.idReserva) != nullptr) continue;
+			if (p.tipo == TipoPago::Devolucion) {
+				resumen.ingresosCobrados -= p.monto;
+			} else {
+				resumen.ingresosCobrados += p.monto;
+			}
+		}
+		if (resumen.ingresosCobrados < 0.0f) resumen.ingresosCobrados = 0.0f;
 	}
 
 	for (const Estadia& e : m_estadias) {
@@ -1184,16 +1207,9 @@ ResultadoOperacion GestorHotel::RegistrarCheckOut(unsigned int idReserva,
 		Fecha fechaSalidaProg = r->getFechaSalida();
 		if (fecha > fechaSalidaProg) {
 			int nochesExtra = fechaSalidaProg.CalcularNochesHasta(fecha);
-			if (nochesExtra > 0) {
-				float precioNoche = r->getPrecioNoche();
-				if (precioNoche > 0.0f) {
-					float montoExtra = precioNoche * nochesExtra;
-					Pago p(idReserva, fecha, montoExtra, MetodoPago::Efectivo, TipoPago::Saldo,
-					       usuario, "Cargo por noches extra (post check-out)");
-					p.id = m_siguiente_id_pago++;
-					m_pagos.push_back(p);
-				}
-			}
+			// El cargo extra queda pendiente: se calcula desde la fecha efectiva
+			// y se cobra con "Pagar". No se registra como pago.
+			(void)nochesExtra;
 		}
 
 		// T1.2: Prorrateo por check-out temprano
@@ -1247,16 +1263,9 @@ ResultadoOperacion GestorHotel::RegistrarCheckOut(unsigned int idReserva,
 	Fecha fechaSalidaProg = r->getFechaSalida();
 	if (fecha > fechaSalidaProg) {
 		int nochesExtra = fechaSalidaProg.CalcularNochesHasta(fecha);
-		if (nochesExtra > 0) {
-			float precioNoche = r->getPrecioNoche();
-			if (precioNoche > 0.0f) {
-				float montoExtra = precioNoche * nochesExtra;
-				Pago p(idReserva, fecha, montoExtra, MetodoPago::Efectivo, TipoPago::Saldo,
-				       usuario, "Cargo por noches extra (post check-out)");
-				p.id = m_siguiente_id_pago++;
-				m_pagos.push_back(p);
-			}
-		}
+		// El cargo extra queda pendiente: se calcula desde la fecha efectiva
+		// y se cobra con "Pagar". No se registra como pago.
+		(void)nochesExtra;
 	}
 
 	Habitacion* h = BuscarHabitacion(r->getNumeroHabitacion());
@@ -1281,12 +1290,13 @@ ResultadoOperacion GestorHotel::RegistrarCheckOut(unsigned int idReserva,
 
 ResultadoOperacion GestorHotel::RegistrarPago(unsigned int idReserva, float monto,
                                                MetodoPago metodo,
-                                               const Fecha& fecha,
+                                               const FechaHora& fechaHora,
                                                const string& usuario,
                                                const string& observaciones) {
 	Reserva* r = BuscarReservaPorId(idReserva);
 	if (r == nullptr) return ResultadoOperacion::NoExiste;
-	if (!fecha.esValida() || monto == 0.0f || !std::isfinite(monto)) {
+	const Fecha& fecha = fechaHora.fecha;
+	if (!fechaHora.esValida() || monto == 0.0f || !std::isfinite(monto)) {
 		return ResultadoOperacion::DatosInvalidos;
 	}
 
@@ -1300,7 +1310,8 @@ ResultadoOperacion GestorHotel::RegistrarPago(unsigned int idReserva, float mont
 		if (montoAbs > pagado + EPS) return ResultadoOperacion::DatosInvalidos;
 		tipo = TipoPago::Devolucion;
 	} else {
-		float pendiente = SaldoPendienteReserva(idReserva);
+		// Incluye los cargos por noches extra ya calculados por la interfaz.
+		float pendiente = SaldoPendienteReserva(idReserva, fechaHora);
 		if (pendiente <= EPS || monto > pendiente + EPS) {
 			return ResultadoOperacion::DatosInvalidos;
 		}
@@ -1599,6 +1610,13 @@ float GestorHotel::CalcularCargosExtraPendientes(unsigned int idReserva, const F
 	const Estadia* e = BuscarEstadiaPorReserva(idReserva);
 	if (e == nullptr) return 0.0f; // Sin check-in, no hay cargos extra aún
 
+	// Si la estadía ya finalizó, el cargo se calcula hasta la salida real,
+	// no hasta la fecha actual (puede seguir avanzando el simulador).
+	Fecha fechaReferencia = ahora.fecha;
+	if (e->estado == EstadoEstadia::Finalizada && e->fechaCheckOut.esValida()) {
+		fechaReferencia = e->fechaCheckOut;
+	}
+
 	float totalExtra = 0.0f;
 	float precioNoche = r->getPrecioNoche();
 	if (precioNoche <= 0.0f) return 0.0f;
@@ -1613,8 +1631,8 @@ float GestorHotel::CalcularCargosExtraPendientes(unsigned int idReserva, const F
 	}
 
 	// 2. Cargo por noches extra (late check-out) - si la fecha actual > fechaSalida programada
-	if (ahora.fecha > r->getFechaSalida()) {
-		int nochesExtra = r->getFechaSalida().CalcularNochesHasta(ahora.fecha);
+	if (fechaReferencia > r->getFechaSalida()) {
+		int nochesExtra = r->getFechaSalida().CalcularNochesHasta(fechaReferencia);
 		if (nochesExtra > 0) {
 			// Verificar si ya se registró este cargo en pagos
 			float yaCobradoExtra = 0.0f;

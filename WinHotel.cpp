@@ -87,7 +87,7 @@ namespace {
 		wxScopedCharBuffer utf8 = valor.utf8_str();
 		if (utf8.length() >= tam) {
 			error = wxString::Format("%s no puede superar %u caracteres.",
-			                         campo, static_cast<unsigned int>(tam - 1));
+			                         campo.c_str(), static_cast<unsigned int>(tam - 1));
 			return false;
 		}
 		std::memset(destino, 0, tam);
@@ -476,7 +476,7 @@ WinHotel::WinHotel(wxWindow* parent, Sesion& sesion) : winPrincipal(parent), m_s
 WinHotel::~WinHotel() {
 	if (m_timerSimulador != nullptr) {
 		m_timerSimulador->Stop();
-		delete m_timerSimulador;
+		// wxTimer con owner (this) lo destruye wxWindow; solo detener.
 		m_timerSimulador = nullptr;
 	}
 }
@@ -792,7 +792,7 @@ void WinHotel::RefrescarComboReservas() {
 	for (Habitacion* h : habitaciones) {
 		wxString etiqueta = wxString::Format("%u - %s - Piso %u",
 		                                     h->getNumero(),
-		                                     TipoHabitacionAString(h->Tipo()),
+		                                     TipoHabitacionAString(h->Tipo()).c_str(),
 		                                     h->getPiso());
 		if (!h->getDisponibilidad()) {
 			etiqueta += " (fuera de servicio)";
@@ -1614,7 +1614,7 @@ void WinHotel::OnRegistrarPago(wxCommandEvent& event) {
 	if (dlg.ShowModal() != wxID_OK || !dlg.confirmado()) return;
 
 	ResultadoOperacion resultado = m_gestor.RegistrarPago(
-		idReserva, dlg.monto(), dlg.metodo(), ahora.fecha,
+		idReserva, dlg.monto(), dlg.metodo(), ahora,
 		m_sesion.getUsuarioActual(), "Pago registrado desde la interfaz");
 
 	switch (resultado) {
@@ -1623,12 +1623,13 @@ void WinHotel::OnRegistrarPago(wxCommandEvent& event) {
 		wxMessageBox(wxString::Format(
 		                 "Pago registrado. Total pagado: $%.2f. Saldo pendiente: $%.2f.",
 		                 m_gestor.TotalPagadoReserva(idReserva),
-		                 m_gestor.SaldoPendienteReserva(idReserva)),
+		                 m_gestor.SaldoPendienteReserva(idReserva, ahora)),
 		             "Pagar", wxOK | wxICON_INFORMATION, this);
 		break;
 	case ResultadoOperacion::DatosInvalidos:
 		wxMessageBox("El monto no es valido. No puede superar el saldo pendiente "
-		             "ni el total pagado (para una devolucion).",
+		             "(incluye cargos por noches extra) ni el total pagado "
+		             "(para una devolucion).",
 		             "Pagar", wxOK | wxICON_WARNING, this);
 		break;
 	case ResultadoOperacion::NoExiste:
@@ -1677,8 +1678,12 @@ void WinHotel::OnCheckInReserva(wxCommandEvent& event) {
 
 	// Si está Tardía, permitir check-in pero avisar
 	if (estado == EstadoReserva::Tardia) {
-		if (wxMessageBox("La reserva está TARDÍA (pasadas las 10:00 del día de check-in).\n¿Desea continuar con el check-in?",
-		                 "Check In Tardío", wxYES_NO | wxICON_WARNING, this) != wxYES) {
+		if (wxMessageBox(
+		        wxString::FromUTF8(
+		            "La reserva está TARDÍA (pasadas las 10:00 del día de check-in).\n"
+		            "¿Desea continuar con el check-in?"),
+		        wxString::FromUTF8("Check In Tardío"),
+		        wxYES_NO | wxICON_WARNING, this) != wxYES) {
 			return;
 		}
 	}
@@ -1749,7 +1754,8 @@ void WinHotel::CheckOutReserva(size_t indice) {
 			"Fecha de entrada: %s\n"
 			"Fecha de salida: %s\n\n"
 			"Si necesita corregir la fecha de salida use el boton Modificar.",
-			FechaAString(hoy), FechaAString(inicio), FechaAString(salida)),
+			FechaAString(hoy).c_str(), FechaAString(inicio).c_str(),
+			FechaAString(salida).c_str()),
 			"Check Out", wxOK | wxICON_WARNING, this);
 		return;
 	}
@@ -1776,7 +1782,7 @@ void WinHotel::CheckOutReserva(size_t indice) {
 		wxString mensaje = wxString::Format(
 			"La estadia supero la fecha de salida (%s).\n\n"
 			"Registrar el check-out hoy %s? La habitacion quedara libre.",
-			FechaAString(salida), FechaAString(hoy));
+			FechaAString(salida).c_str(), FechaAString(hoy).c_str());
 		if (wxMessageBox(mensaje, "Check Out", wxYES_NO | wxICON_WARNING, this) != wxYES) {
 			return;
 		}
@@ -1790,7 +1796,7 @@ void WinHotel::CheckOutReserva(size_t indice) {
 		mensaje += wxString::Format(
 			"Registrar el check-out de la habitacion %u (DNI %u) hoy %s?\n"
 			"La reserva finalizara hoy y la habitacion quedara libre.",
-			numero, r.getDniResponsable(), FechaAString(hoy));
+			numero, r.getDniResponsable(), FechaAString(hoy).c_str());
 		if (wxMessageBox(mensaje, "Check Out", wxYES_NO | wxICON_QUESTION, this) != wxYES) {
 			return;
 		}
@@ -2381,7 +2387,7 @@ void WinHotel::VerificarVencimientosReservas() {
 		wxMessageBox(mensaje, "Reservas vencidas", wxOK | wxICON_WARNING, this);
 	}
 
-	// 2. Aviso a las 12:00, una sola vez por reserva.
+	// 2. Aviso desde las 10:00 del día de check-in, una sola vez por reserva.
 	std::vector<unsigned int> paraAviso = m_gestor.ReservasParaAvisoVencimiento(ahora);
 	for (unsigned int id : paraAviso) {
 		if (m_reservasNotificadasVencimiento.find(id) !=
@@ -2424,13 +2430,14 @@ void WinHotel::MostrarAvisoVencimiento(unsigned int idReserva) {
 	if (r == nullptr) return;
 
 	wxString mensaje = wxString::Format(
-		"La reserva de la habitacion %u (DNI %u) está TARDÍA (pasadas las 10:00).\n\n"
-		"Si no se registra el check-in antes de las 15:00, la reserva se dará "
-		"de baja automáticamente.\n"
-		"Si la reserva tiene pagos registrados, el importe no se reintegra.",
+		wxString::FromUTF8(
+			"La reserva de la habitacion %u (DNI %u) vence hoy a las 15:00.\n\n"
+			"Si no se registra el check-in antes de las 15:00, la reserva se dará "
+			"de baja automáticamente.\n"
+			"Si la reserva tiene pagos registrados, el importe no se reintegra."),
 		r->getNumeroHabitacion(), r->getDniResponsable());
 
-	wxMessageBox(mensaje, "Aviso de reserva tardía", wxOK | wxICON_WARNING, this);
+	wxMessageBox(mensaje, wxString::FromUTF8("Aviso de vencimiento"), wxOK | wxICON_WARNING, this);
 }
 
 void WinHotel::MostrarDialogoNoShowFinalizada(unsigned int idReserva) {
@@ -2522,7 +2529,7 @@ WinHotel::DialogVencimientoReserva::DialogVencimientoReserva(wxWindow* parent, c
 	sizer->Add(new wxStaticText(this, wxID_ANY,
 		wxString::Format(wxT("DNI: %u\nCheck-in programado: %s\nHora límite: %u:00"),
 			reserva.getDniResponsable(),
-			wxString::FromUTF8(reserva.getFechaInicio().toString().c_str()),
+			wxString::FromUTF8(reserva.getFechaInicio().toString().c_str()).c_str(),
 			reserva.getHoraLimiteCheckIn())),
 		 0, wxALL, 10);
 

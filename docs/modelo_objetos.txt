@@ -4,83 +4,129 @@ MODELO DE OBJETOS - HOTEL MANAGER
 CLASES PRINCIPALES Y RESPONSABILIDADES
 --------------------------------------
 
-1. HABITACION (clase base abstracta)
-   Responsabilidad: Representa una habitación del hotel con sus características físicas y precio.
+1. HABITACION
+   Responsabilidad: representar una habitación del hotel con sus características
+   físicas y su tarifa base. Es la clase base concreta; el tipo "Estandar" se
+   representa con un objeto Habitacion.
    Atributos clave: numero, piso, capacidad, precio, disponible.
-   Métodos: CalcularTarifa(noches, huespedes), Tipo() -> TipoHabitacion.
+   Métodos: CalcularTarifa(noches, huespedes), Tipo() -> TipoHabitacion,
+     Disponibilidad(bool).
    Subclases:
-     - HabitacionEstandar: Tarifa fija por habitación/noche.
-     - HabitacionSuite: Agrega servicio premium (bool) e interés por servicio (float).
-     - HabitacionCompartida: Tarifa por persona/noche (múltiples reservas simultáneas).
+     - HabitacionSuite: agrega servicio premium (bool) e interés por servicio (float).
+     - HabitacionCompartida: tarifa por persona/noche; admite reservas simultáneas
+       siempre que la suma de huéspedes por noche no supere la capacidad.
 
 2. HUESPED
-   Responsabilidad: Datos de un huésped/cliente (DNI, nombre, apellido, correo).
-   Se usa tanto para titulares de reserva como para personas hospedadas en check-in.
+   Responsabilidad: datos de un huésped/cliente (DNI, nombre, apellido, correo).
+   Se usa tanto para titulares de reserva como para las personas realmente
+   hospedadas en el check-in.
 
 3. RESERVA
-   Responsabilidad: Representa una reserva de habitación por rango de fechas.
-   Atributos clave: idReserva, numeroHabitacion, dniResponsable, cantidadHuespedes,
-     fechaInicio, fechaSalida, grupoReserva, precioNoche (snapshot), tarifaPorPersona.
+   Responsabilidad: representar una reserva de habitación por un rango de fechas.
+   Convención de fechas: intervalo [entrada, salida). Entrada y salida iguales
+   implica 0 noches y se rechaza.
+   Atributos clave: idReserva, numeroHabitacion, dniResponsable,
+     cantidadHuespedes, fechaInicio, fechaSalida, grupoReserva, precioNoche
+     (snapshot), tarifaPorPersona, fechaCreacion, fechaVencimientoValida,
+     horaLimiteCheckIn.
    Estado derivado (método Estado(FechaHora)):
-     - Futura: antes del día de check-in, o día de check-in antes de 10:00.
-     - Tardia: día de check-in, hora >= 10:00, sin check-in registrado.
-     - EnCurso: día posterior al check-in y antes de fechaSalida.
+     - Futura: antes del día de check-in, o el día de check-in antes de las 10:00.
+     - Tardia: día de check-in desde las 10:00 y sin check-in registrado.
+     - EnCurso: después del check-in y antes de fechaSalida.
      - Finalizada: fecha >= fechaSalida.
    Lógica de validez: estaVencida(FechaHora), estaEnVentanaLateCheckin(FechaHora).
-   Extensibilidad: ExtenderCheckIn(horaLimite, precioLate) para late check-in pagado.
+   Extensibilidad: ExtenderCheckIn(idReserva, nuevaHoraLimite, precioLate)
+   extiende el vencimiento con precio ajustado.
+   El precio queda congelado al reservar mediante setPrecioSnapshot().
 
 4. ESTADIA
-   Responsabilidad: Registro de una estadía real (check-in/check-out efectivos).
+   Responsabilidad: registro de una estadía real (check-in/check-out efectivos).
    Atributos: idReserva, numeroHabitacion, fechaCheckIn, fechaCheckOut,
      estado (EnCurso/Finalizada/Cancelada/NoShow), cantidadHuespedes,
-     nombresHuespedes[], dnisHuespedes[], usuarioCheckIn, usuarioCheckOut, observaciones.
-   Relación 1:1 con Reserva (por idReserva).
+     nombresHuespedes[], dnisHuespedes[], usuarioCheckIn, usuarioCheckOut,
+     observaciones.
+   Relación 1:1 con Reserva (por idReserva) y N:M con Huesped por DNI.
+   `estadias.dat` usa versión 2 y guarda `dnisHuespedes`; acepta versión 1.
 
 5. PAGO
-   Responsabilidad: Registro de un movimiento económico asociado a una reserva.
-   Atributos: id, idReserva, fecha, monto, metodo (Efectivo/Tarjeta/Transferencia/Otro),
-     tipo (Sena/Saldo/Devolucion), usuario, observaciones.
+   Responsabilidad: registro de un movimiento económico asociado a una reserva.
+   Atributos: id, idReserva, fecha, monto, metodo (Efectivo/Tarjeta/
+     Transferencia/Otro), tipo (Sena/Saldo/Devolucion), usuario, observaciones.
    Tipos de pago:
      - Sena: primer pago al reservar.
-     - Saldo: pagos posteriores, recargos (early check-in), cargos extra (late check-out).
+     - Saldo: pagos posteriores.
      - Devolucion: reintegro por check-out temprano.
+   Los cargos por noches extra NO se registran automáticamente como pago:
+   quedan pendientes y se cobran desde la acción "Pagar".
 
 6. GESTORHOTEL (fachada / agregador)
-   Responsabilidad: Núcleo de lógica de negocio y persistencia.
+   Responsabilidad: núcleo de lógica de negocio y persistencia.
    - Colecciones: habitaciones[], huespedes[], reservas[], estadias[], pagos[].
-   - Operaciones: CRUD habitaciones/huéspedes/reservas.
-   - Check-in/Check-out: RegistrarCheckIn(FechaHora), RegistrarCheckOut(Fecha).
-   - Pagos: RegistrarPago(), TotalPagadoReserva(), SaldoPendienteReserva(),
-     CalcularCargosExtraPendientes() (late check-out no facturado).
-   - Simulador de tiempo: vencimientos (10:00 aviso tardío, 15:00 baja no-show),
-     ReservasListasParaCheckIn(), ReservasConEstadiaVencidaSinCheckOut().
+   - Operaciones: CRUD de habitaciones, huéspedes y reservas.
+   - Check-in: RegistrarCheckIn(idReserva, FechaHora, vector<Huesped>, usuario).
+     Exige exactamente `cantidadHuespedes`, DNIs únicos, registra/actualiza todos
+     los huéspedes y guarda sus DNIs en la estadía. El titular puede no hospedarse,
+     pero sigue siendo cliente por la reserva.
+   - Check-out: RegistrarCheckOut(idReserva, Fecha, usuario). Usa la hora efectiva
+     (simulada aunque el simulador esté pausado). Early check-out prorratea noches
+     efectivas (mínimo 1) y devuelve excedente si corresponde. Late check-out deja
+     el cargo extra pendiente.
+   - Pagos: RegistrarPago(idReserva, monto, metodo, FechaHora, usuario,
+     observaciones), TotalPagadoReserva(), SaldoPendienteReserva(id) y
+     SaldoPendienteReserva(id, ahora), CalcularCargosExtraPendientes().
+     La sobrecarga con FechaHora incluye los cargos por noches extra ya calculados.
+   - Baja por no-show: EliminarReservaNoShow() elimina la reserva, libera la
+     habitación y conserva los pagos (el cliente pierde el dinero).
+   - Vencimientos:
+     * Estado Tardía desde las 10:00 del día de check-in.
+     * Aviso desde las 10:00 (primer verificación dentro de 10:00-14:59, una vez
+       por reserva).
+     * Baja automática a las 15:00 si no hubo check-in.
+     * Reservas finalizadas sin check-in: diálogo "Dar de baja"/"Mantener";
+       "Mantener" evita repetir el aviso.
    - Persistencia binaria: habitaciones.dat, huespedes.dat, reservas.dat,
      reservas_meta.dat, estadias.dat, pagos.dat.
-   - Estadísticas: CalcularResumen() -> ResumenEstadisticas.
+     `reservas.dat` conserva su formato histórico; `reservas_meta.dat` guarda ID
+     estable y precio congelado. No se reutilizan IDs referenciados por estadías
+     o pagos.
+   - Estadísticas: CalcularResumen() -> ResumenEstadisticas. Incluye ingresos
+     cobrados retenidos de reservas dadas de baja por no-show y saldo pendiente
+     con cargos extra.
 
 7. SIMULADOR
-   Responsabilidad: Simulación de tiempo para testing y demostración.
-   - Tick callback cada segundo (configurable velocidad).
-   - ObtenerHoraActualEfectiva() -> FechaHora (real o simulada).
-   - Dispara verificación de vencimientos en WinHotel.
+   Responsabilidad: simulación de tiempo para testing y demostración.
+   - Tick callback cada segundo, con velocidad configurable.
+   - ObtenerHoraActualEfectiva() -> FechaHora.
+   - Antes del primer Play se usa la hora real; una vez iniciado, la pausa
+     congela la hora simulada.
+   - Dispara en WinHotel la verificación de vencimientos.
 
 8. WINHOTEL (UI principal, wxWidgets)
-   Responsabilidad: Interfaz gráfica completa.
-   - Grillas: habitaciones, huéspedes, reservas (con filtros).
-   - Formularios: ABMC habitaciones, ABMC huéspedes, ABMC reservas.
-   - Diálogos: CheckInDialog (datos huéspedes), PagoDialog (monto/método),
-     DialogOpciones (optimizador de reservas).
-   - Integración simulador: play/pausa, velocidad, reloj en UI.
-   - Notificaciones automáticas: aviso 10:00, baja 15:00, no-show finalizadas,
-     estancias vencidas sin check-out.
+   Responsabilidad: interfaz gráfica completa.
+   - Grillas: habitaciones, clientes, reservas, estadías (con filtros).
+   - Pestaña "Clientes": columnas DNI, Nombre, Apellido, Correo, Reservas,
+     Estadías; incluye titulares y huéspedes reales. No se permite eliminar un
+     cliente con estadías asociadas.
+   - Formularios: ABMC de habitaciones, clientes y reservas.
+   - "Modificar" reutiliza el formulario de reservas: solo permite cambiar fecha
+     de salida y cantidad de huéspedes; habitación, DNI y entrada quedan bloqueados.
+   - DNI de reserva: wxComboBox editable con autocompletado.
+   - Check-in: diálogo con una fila por persona hospedada y datos completos
+     (DNI, nombre, apellido, correo); aviso de check-in tardío desde las 10:00.
+   - Pagar: acción separada del check-in; muestra total base, cargos extra y saldo
+     pendiente.
+   - Diálogos: DialogCheckIn, PagoDialog, DialogOpciones (optimizador).
+   - Notificaciones automáticas: aviso de vencimiento desde 10:00, baja 15:00,
+     no-show finalizadas y estadías vencidas sin check-out.
    - Permisos por rol: Admin / Recepcionista / Mantenimiento.
 
 9. OPTIMIZADORRESERVAS
-   Responsabilidad: Búsqueda de habitaciones disponibles para fechas/cantidad dadas.
+   Responsabilidad: búsqueda de habitaciones disponibles para fechas/cantidad dadas.
    Genera opciones ordenadas por precio/tipo.
 
 10. SESION / NIVELUSUARIO
-    Responsabilidad: Autenticación y autorización (Administrador, Recepcionista, Mantenimiento).
+    Responsabilidad: autenticación y autorización
+    (Administrador, Recepcionista, Mantenimiento).
 
 RELACIONES ENTRE CLASES
 -----------------------
@@ -94,7 +140,8 @@ GestorHotel 1 ---- * Pago             (agregación, vector de valores)
 Reserva * ---- 1 Habitacion           (asociación, puntero no propietario, relink al cargar)
 Reserva 1 ---- 1 Huesped (titular)    (asociación por DNI)
 Estadia 1 ---- 1 Reserva              (asociación por idReserva)
-Pago 1 ---- 1 Reserva                 (asociación por idReserva)
+Pago 1 ---- 1 Reserva                 (asociación por idReserva; puede quedar huérfano
+                                       tras baja por no-show)
 Estadia * ---- * Huesped              (asociación por DNI en dnisHuespedes[])
 
 WinHotel ---- GestorHotel             (dependencia, usa como modelo)
@@ -119,20 +166,24 @@ REGLAS DE NEGOCIO CLAVE
 -----------------------
 - Disponibilidad: estándar/suite = exclusiva (1 reserva por noche).
   Compartida = por plaza (suma cantHuespedes <= capacidad por noche).
-- Check-in: valida fecha en rango [fechaInicio, fechaSalida), capacidad, DNI únicos.
-  Early check-in (< 10:00) -> recargo 1 noche (TipoPago::Saldo).
-- Check-out: bloquea si SaldoPendienteReserva > 0.
-  Early check-out -> prorrateo noches efectivas (mín 1), devolución si corresponde.
-  Late check-out (fecha > fechaSalida) -> cargo 1 noche/día extra (TipoPago::Saldo).
-- Vencimiento reservas: día check-in 10:00 -> estado Tardía (aviso).
-  15:00 -> baja automática (EliminarReservaNoShow), conserva pagos.
-- Late check-in opcional: ExtenderCheckIn(horaLimite, precioLate) extiende vencimiento.
+- Check-in: valida rango [fechaInicio, fechaSalida), exactamente
+  `cantidadHuespedes` y DNIs únicos. Todos los huéspedes deben tener datos.
+- Early check-in (< 10:00) permite el ingreso con recargo configurable.
+- Check-out: bloquea si SaldoPendienteReserva > 0 (incluye extras cuando se
+  calcula con la hora efectiva). Early check-out -> prorrateo; Late check-out ->
+  cargo por noche extra pendiente de cobro.
+- Vencimiento reservas: estado Tardía y aviso desde las 10:00 del día de
+  check-in; baja automática a las 15:00 (EliminarReservaNoShow), conserva pagos.
+- Si la reserva venció y estaba pagada, se borra igual y el dinero no se reintegra.
 - Precio congelado al reservar (setPrecioSnapshot), inmune a cambios de tarifa posterior.
 
 COMPILACIÓN
 -----------
 - Estándar: C++14
 - Framework: wxWidgets 3.x
-- Build: ZinjaI project (HotelManager.zpr) o g++ manual
+- Fuentes wxFormBuilder: `wxfb_project(en_curso).fbp`. No editar a mano
+  `wxfb_project.h/.cpp`; regenerar desde el `.fbp`.
+- Build: ZinjaI project (HotelManager.zpr) o g++ manual:
   g++ -std=c++14 *.cpp `wx-config --cppflags --libs` -o HotelManager
-- Configuraciones: Linux_Debug, Linux_Release, Win32_Debug, Win32_Release, MacOS_Debug, MacOS_Release
+- Configuraciones: Linux_Debug, Linux_Release, Win32_Debug, Win32_Release,
+  MacOS_Debug, MacOS_Release.
