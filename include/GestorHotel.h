@@ -11,6 +11,12 @@
 #include "Estadia.h"
 #include "Pago.h"
 
+#include "HabitacionRepository.h"
+#include "HuespedRepository.h"
+#include "ReservaRepository.h"
+#include "EstadiaRepository.h"
+#include "PagoRepository.h"
+
 using namespace std;
 
 enum class ResultadoOperacion {
@@ -164,6 +170,49 @@ public:
 	// que aún no se hayan registrado como pagos.
 	float CalcularCargosExtraPendientes(unsigned int idReserva, const FechaHora& ahora) const;
 
+	// Crea una reserva validando disponibilidad y estableciendo fechas de creación/vencimiento.
+	// Devuelve Correcto si se creó, DatosInvalidos si hay problema de datos/disponibilidad,
+	// NoExiste si no existe la habitación.
+	ResultadoOperacion CrearReserva(unsigned int numeroHabitacion, unsigned int dni,
+	                                unsigned int cantidadHuespedes,
+	                                const Fecha& checkIn, const Fecha& checkOut,
+	                                const FechaHora& ahoraEfectiva);
+
+	// Realiza el check-out de una reserva. Incluye validaciones de fechas y saldo pendiente.
+	// 'forzarSalidaPasada' permite hacer check-out aunque hoy > fecha de salida programada.
+	// Devuelve Correcto, NoExiste, DatosInvalidos (saldo pendiente o fechas invalidas),
+	// YaExiste (check-out ya registrado).
+	ResultadoOperacion RealizarCheckOut(size_t indiceReserva, const Fecha& fecha,
+	                                    const std::string& usuario,
+	                                    bool forzarSalidaPasada = false);
+
+	// Devuelve información resumida de cada huésped para mostrar en el grid (conteos de reservas/estadias).
+	struct InfoHuespedGrid {
+		unsigned int dni;
+		std::string nombre;
+		std::string apellido;
+		std::string correo;
+		unsigned int cantReservas;
+		unsigned int cantEstadias;
+	};
+	std::vector<InfoHuespedGrid> ObtenerInfoHuespedesGrid() const;
+
+	// Devuelve el desglose de pago de una reserva para mostrar en el diálogo de pago.
+	// Incluye cargos por noches extra pendientes (no registrados aún como pagos).
+	struct DesglosePago {
+		float totalBase = 0.0f;
+		float cargosExtra = 0.0f;
+		float totalConExtras = 0.0f;
+		float pagado = 0.0f;
+		float pendiente = 0.0f;
+		float montoSugerido = 0.0f;
+	};
+	DesglosePago CalcularDesglosePago(unsigned int idReserva, const FechaHora& ahora) const;
+
+	// Procesa las bajas automáticas de reservas vencidas (no-show a las 15:00).
+	// Devuelve los IDs de reservas dadas de baja (para mostrar mensaje en UI).
+	std::vector<unsigned int> ProcesarBajasVencimiento(const FechaHora& ahora);
+
 	~GestorHotel();
 
 private:
@@ -172,6 +221,13 @@ private:
 	Estadia* BuscarEstadiaPorReservaMutable(unsigned int idReserva);
 	unsigned int HabitacionOcupacionMaximaPorNoche(unsigned int numero) const;
 	bool HabitacionTieneReservasSolapadas(unsigned int numero) const;
+
+	// Repositories: encapsulan toda la persistencia de .dat
+	HabitacionRepository m_habitacionRepo;
+	HuespedRepository m_huespedRepo;
+	ReservaRepository m_reservaRepo;
+	EstadiaRepository m_estadiaRepo;
+	PagoRepository m_pagoRepo;
 
 	vector<Habitacion*> m_habitaciones;
 	vector<Huesped> m_huespedes;

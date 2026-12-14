@@ -11,477 +11,6 @@
 
 namespace {
 
-void CargarHabitaciones(vector<Habitacion*>& habitaciones, const string& ruta) {
-	ifstream in(ruta, ios::binary);
-	if (!in) return;
-
-	for (Habitacion* h : habitaciones) {
-		delete h;
-	}
-	habitaciones.clear();
-
-	unsigned int cantidad = 0;
-	in.read(reinterpret_cast<char*>(&cantidad), sizeof(cantidad));
-	if (!in) return;
-
-	for (unsigned int i = 0; i < cantidad; ++i) {
-		TipoHabitacion tipo;
-		unsigned int numero = 0, piso = 0, capacidad = 0;
-		float precio = 0.0f;
-		bool disponible = true;
-
-		in.read(reinterpret_cast<char*>(&tipo), sizeof(tipo));
-		in.read(reinterpret_cast<char*>(&numero), sizeof(numero));
-		in.read(reinterpret_cast<char*>(&piso), sizeof(piso));
-		in.read(reinterpret_cast<char*>(&capacidad), sizeof(capacidad));
-		in.read(reinterpret_cast<char*>(&precio), sizeof(precio));
-		in.read(reinterpret_cast<char*>(&disponible), sizeof(disponible));
-		if (!in) break;
-
-		Habitacion* h = nullptr;
-
-		if (tipo == TipoHabitacion::Estandar) {
-			h = new Habitacion(numero, piso, capacidad, precio, disponible);
-		} else if (tipo == TipoHabitacion::Suite) {
-			bool premium = false;
-			float interes = 0.0f;
-			in.read(reinterpret_cast<char*>(&premium), sizeof(premium));
-			in.read(reinterpret_cast<char*>(&interes), sizeof(interes));
-			if (!in) break;
-			h = new HabitacionSuite(numero, piso, capacidad, precio, disponible, premium, interes);
-		} else if (tipo == TipoHabitacion::Compartida) {
-			h = new HabitacionCompartida(numero, piso, capacidad, precio, disponible);
-		}
-
-		if (h != nullptr) {
-			habitaciones.push_back(h);
-		}
-	}
-}
-
-void GuardarHabitaciones(const vector<Habitacion*>& habitaciones, const string& ruta) {
-	ofstream out(ruta, ios::binary);
-	if (!out) return;
-
-	unsigned int cantidad = static_cast<unsigned int>(habitaciones.size());
-	out.write(reinterpret_cast<const char*>(&cantidad), sizeof(cantidad));
-
-	for (const Habitacion* h : habitaciones) {
-		TipoHabitacion tipo = h->Tipo();
-		out.write(reinterpret_cast<const char*>(&tipo), sizeof(tipo));
-
-		unsigned int numero = h->getNumero();
-		unsigned int piso = h->getPiso();
-		unsigned int capacidad = h->getCapacidad();
-		float precio = h->getPrecio();
-		bool disponible = h->getDisponibilidad();
-
-		out.write(reinterpret_cast<const char*>(&numero), sizeof(numero));
-		out.write(reinterpret_cast<const char*>(&piso), sizeof(piso));
-		out.write(reinterpret_cast<const char*>(&capacidad), sizeof(capacidad));
-		out.write(reinterpret_cast<const char*>(&precio), sizeof(precio));
-		out.write(reinterpret_cast<const char*>(&disponible), sizeof(disponible));
-
-		if (tipo == TipoHabitacion::Suite) {
-			const HabitacionSuite* hs = static_cast<const HabitacionSuite*>(h);
-			bool premium = hs->getServicioPremium();
-			float interes = hs->getInteresServicio();
-			out.write(reinterpret_cast<const char*>(&premium), sizeof(premium));
-			out.write(reinterpret_cast<const char*>(&interes), sizeof(interes));
-		}
-		// Estandar y Compartida no tienen campos extra por ahora
-	}
-}
-
-void CargarHuespedes(vector<Huesped>& huespedes, const string& ruta) {
-	ifstream in(ruta, ios::binary);
-	if (!in) return;
-
-	huespedes.clear();
-
-	unsigned int cantidad = 0;
-	in.read(reinterpret_cast<char*>(&cantidad), sizeof(cantidad));
-	if (!in) return;
-
-	for (unsigned int i = 0; i < cantidad; ++i) {
-		Huesped h;
-		in.read(reinterpret_cast<char*>(&h), sizeof(Huesped));
-		if (!in) break;
-		huespedes.push_back(h);
-	}
-}
-
-void GuardarHuespedes(const vector<Huesped>& huespedes, const string& ruta) {
-	ofstream out(ruta, ios::binary);
-	if (!out) return;
-
-	unsigned int cantidad = static_cast<unsigned int>(huespedes.size());
-	out.write(reinterpret_cast<const char*>(&cantidad), sizeof(cantidad));
-
-	for (const Huesped& h : huespedes) {
-		out.write(reinterpret_cast<const char*>(&h), sizeof(Huesped));
-	}
-}
-
-void CargarReservas(vector<Reserva>& reservas, const string& ruta) {
-	ifstream in(ruta, ios::binary);
-	if (!in) return;
-
-	reservas.clear();
-
-	unsigned int cantidad = 0;
-	in.read(reinterpret_cast<char*>(&cantidad), sizeof(cantidad));
-	if (!in) return;
-
-	for (unsigned int i = 0; i < cantidad; ++i) {
-		unsigned int numero_habitacion = 0;
-		unsigned int dni = 0;
-		unsigned int cant_huespedes = 0;
-		unsigned int grupo = 0;
-		Fecha fechaIn;
-		Fecha fechaOut;
-
-		in.read(reinterpret_cast<char*>(&numero_habitacion), sizeof(numero_habitacion));
-		in.read(reinterpret_cast<char*>(&dni), sizeof(dni));
-		in.read(reinterpret_cast<char*>(&cant_huespedes), sizeof(cant_huespedes));
-		in.read(reinterpret_cast<char*>(&grupo), sizeof(grupo));
-		in.read(reinterpret_cast<char*>(&fechaIn), sizeof(Fecha));
-		in.read(reinterpret_cast<char*>(&fechaOut), sizeof(Fecha));
-		if (!in) break;
-
-		// m_habitacion se relinkea despues de cargar todas las habitaciones
-		reservas.push_back(Reserva(nullptr, numero_habitacion, dni, cant_huespedes, fechaIn, fechaOut, grupo));
-	}
-}
-
-void GuardarReservas(const vector<Reserva>& reservas, const string& ruta) {
-	ofstream out(ruta, ios::binary);
-	if (!out) return;
-
-	unsigned int cantidad = static_cast<unsigned int>(reservas.size());
-	out.write(reinterpret_cast<const char*>(&cantidad), sizeof(cantidad));
-
-	for (const Reserva& r : reservas) {
-		unsigned int numero_habitacion = r.getNumeroHabitacion();
-		unsigned int dni = r.getDniResponsable();
-		unsigned int cant_huespedes = r.getCantidadHuespedes();
-		unsigned int grupo = r.getGrupoReserva();
-		Fecha fechaIn = r.getFechaInicio();
-		Fecha fechaOut = r.getFechaSalida();
-
-		out.write(reinterpret_cast<const char*>(&numero_habitacion), sizeof(numero_habitacion));
-		out.write(reinterpret_cast<const char*>(&dni), sizeof(dni));
-		out.write(reinterpret_cast<const char*>(&cant_huespedes), sizeof(cant_huespedes));
-		out.write(reinterpret_cast<const char*>(&grupo), sizeof(grupo));
-		out.write(reinterpret_cast<const char*>(&fechaIn), sizeof(Fecha));
-		out.write(reinterpret_cast<const char*>(&fechaOut), sizeof(Fecha));
-	}
-}
-
-// ---------------------------------------------------------------------------
-// Persistencia lateral (reservas_meta.dat, estadias.dat y pagos.dat)
-// ---------------------------------------------------------------------------
-// reservas.dat conserva su formato historico. Los datos nuevos se guardan en
-// archivos separados
-
-class ReservaMetaArchivo {
-private:
-	unsigned int m_id;
-	float m_precioNoche;
-	bool m_tarifaPorPersona;
-
-public:
-	ReservaMetaArchivo() : m_id(0), m_precioNoche(0.0f), m_tarifaPorPersona(false) {}
-
-	unsigned int getId() const { return m_id; }
-	float getPrecioNoche() const { return m_precioNoche; }
-	bool getTarifaPorPersona() const { return m_tarifaPorPersona; }
-
-	void setId(unsigned int id) { m_id = id; }
-	void setPrecioNoche(float precio) { m_precioNoche = precio; }
-	void setTarifaPorPersona(bool porPersona) { m_tarifaPorPersona = porPersona; }
-};
-
-template <typename T>
-bool EscribirBinario(ofstream& out, const T& valor) {
-	out.write(reinterpret_cast<const char*>(&valor), sizeof(T));
-	return out.good();
-}
-
-template <typename T>
-bool LeerBinario(ifstream& in, T& valor) {
-	in.read(reinterpret_cast<char*>(&valor), sizeof(T));
-	return in.good();
-}
-
-bool EscribirCadena(ofstream& out, const string& texto) {
-	unsigned int longitud = static_cast<unsigned int>(texto.size());
-	if (!EscribirBinario(out, longitud)) return false;
-	if (longitud > 0) out.write(texto.data(), longitud);
-	return out.good();
-}
-
-bool LeerCadena(ifstream& in, string& texto) {
-	unsigned int longitud = 0;
-	if (!LeerBinario(in, longitud)) return false;
-	if (longitud > 100000) return false;
-	texto.assign(longitud, '\0');
-	if (longitud > 0) in.read(&texto[0], longitud);
-	return in.good();
-}
-
-bool AbrirArchivoTemporal(ofstream& out, const string& ruta) {
-	out.open((ruta + ".tmp").c_str(), ios::binary | ios::trunc);
-	return out.good();
-}
-
-bool FinalizarArchivoTemporal(ofstream& out, const string& ruta) {
-	out.close();
-	if (!out) {
-		std::remove((ruta + ".tmp").c_str());
-		return false;
-	}
-	if (std::rename((ruta + ".tmp").c_str(), ruta.c_str()) != 0) {
-		std::remove((ruta + ".tmp").c_str());
-		return false;
-	}
-	return true;
-}
-
-bool GuardarReservasMeta(const vector<Reserva>& reservas, const string& ruta) {
-	ofstream out;
-	if (!AbrirArchivoTemporal(out, ruta)) return false;
-
-	unsigned int cantidad = static_cast<unsigned int>(reservas.size());
-	if (!EscribirBinario(out, cantidad)) {
-		return false;
-	}
-
-	for (const Reserva& r : reservas) {
-		unsigned int id = r.getIdReserva();
-		float precio = r.getPrecioNoche();
-		unsigned int porPersona = r.getTarifaPorPersona() ? 1u : 0u;
-		if (!EscribirBinario(out, id) || !EscribirBinario(out, precio) ||
-		    !EscribirBinario(out, porPersona)) {
-			return false;
-		}
-	}
-
-	return FinalizarArchivoTemporal(out, ruta);
-}
-
-bool CargarReservasMeta(vector<ReservaMetaArchivo>& metas, const string& ruta) {
-	metas.clear();
-	ifstream in(ruta.c_str(), ios::binary);
-	if (!in) return false;
-
-	unsigned int cantidad = 0;
-	if (!LeerBinario(in, cantidad)) {
-		return false;
-	}
-
-	for (unsigned int i = 0; i < cantidad; ++i) {
-		ReservaMetaArchivo meta;
-		unsigned int id = 0;
-		float precioNoche = 0.0f;
-		unsigned int porPersona = 0;
-		if (!LeerBinario(in, id) || !LeerBinario(in, precioNoche) ||
-		    !LeerBinario(in, porPersona)) {
-			metas.clear();
-			return false;
-		}
-		meta.setId(id);
-		meta.setPrecioNoche(precioNoche);
-		meta.setTarifaPorPersona(porPersona != 0);
-		metas.push_back(meta);
-	}
-
-	return true;
-}
-
-bool GuardarEstadias(const vector<Estadia>& estadias, const string& ruta) {
-	ofstream out;
-	if (!AbrirArchivoTemporal(out, ruta)) return false;
-
-	unsigned int cantidad = static_cast<unsigned int>(estadias.size());
-	if (!EscribirBinario(out, cantidad)) {
-		return false;
-	}
-
-	for (const Estadia& e : estadias) {
-		unsigned int estado = static_cast<unsigned int>(e.getEstado());
-		unsigned int cantidadNombres = static_cast<unsigned int>(e.getNombresHuespedes().size());
-		if (!EscribirBinario(out, e.getIdReserva()) ||
-		    !EscribirBinario(out, e.getNumeroHabitacion()) ||
-		    !EscribirBinario(out, e.getFechaCheckIn()) ||
-		    !EscribirBinario(out, e.getFechaCheckOut()) ||
-		    !EscribirBinario(out, estado) ||
-		    !EscribirBinario(out, e.getCantidadHuespedes()) ||
-		    !EscribirCadena(out, e.getUsuarioCheckIn()) ||
-		    !EscribirCadena(out, e.getUsuarioCheckOut()) ||
-		    !EscribirCadena(out, e.getObservaciones()) ||
-		    !EscribirBinario(out, cantidadNombres)) {
-			return false;
-		}
-
-		for (const string& nombre : e.getNombresHuespedes()) {
-			if (!EscribirCadena(out, nombre)) return false;
-		}
-
-		unsigned int cantidadDnis = static_cast<unsigned int>(e.getDnisHuespedes().size());
-		if (!EscribirBinario(out, cantidadDnis)) return false;
-		for (unsigned int dni : e.getDnisHuespedes()) {
-			if (!EscribirBinario(out, dni)) return false;
-		}
-	}
-
-	return FinalizarArchivoTemporal(out, ruta);
-}
-
-bool CargarEstadias(vector<Estadia>& estadias, const string& ruta) {
-	estadias.clear();
-	ifstream in(ruta.c_str(), ios::binary);
-	if (!in) return false;
-
-	unsigned int cantidad = 0;
-	if (!LeerBinario(in, cantidad)) {
-		return false;
-	}
-
-	for (unsigned int i = 0; i < cantidad; ++i) {
-		Estadia e;
-		unsigned int estado = 0;
-		unsigned int cantidadNombres = 0;
-		unsigned int idReserva = 0, numeroHabitacion = 0, cantidadHuespedes = 0;
-		Fecha fechaCheckIn, fechaCheckOut;
-		string usuarioCheckIn, usuarioCheckOut, observaciones;
-
-		if (!LeerBinario(in, idReserva) ||
-		    !LeerBinario(in, numeroHabitacion) ||
-		    !LeerBinario(in, fechaCheckIn) ||
-		    !LeerBinario(in, fechaCheckOut) ||
-		    !LeerBinario(in, estado) ||
-		    !LeerBinario(in, cantidadHuespedes) ||
-		    !LeerCadena(in, usuarioCheckIn) ||
-		    !LeerCadena(in, usuarioCheckOut) ||
-		    !LeerCadena(in, observaciones) ||
-		    !LeerBinario(in, cantidadNombres)) {
-			break;
-		}
-
-		e.setIdReserva(idReserva);
-		e.setNumeroHabitacion(numeroHabitacion);
-		e.setFechaCheckIn(fechaCheckIn);
-		e.setFechaCheckOut(fechaCheckOut);
-		e.setCantidadHuespedes(cantidadHuespedes);
-		e.setUsuarioCheckIn(usuarioCheckIn);
-		e.setUsuarioCheckOut(usuarioCheckOut);
-		e.setObservaciones(observaciones);
-
-		if (estado > static_cast<unsigned int>(EstadoEstadia::NoShow)) {
-			e.setEstado(EstadoEstadia::EnCurso);
-		} else {
-			e.setEstado(static_cast<EstadoEstadia>(estado));
-		}
-
-		if (cantidadNombres > 1000) break;
-		e.limpiarNombres();
-		for (unsigned int j = 0; j < cantidadNombres; ++j) {
-			string nombre;
-			if (!LeerCadena(in, nombre)) break;
-			e.agregarNombre(nombre);
-		}
-		if (!in) break;
-
-		e.limpiarDnis();
-		unsigned int cantidadDnis = 0;
-		if (!LeerBinario(in, cantidadDnis)) break;
-		if (cantidadDnis > 1000) break;
-		for (unsigned int j = 0; j < cantidadDnis; ++j) {
-			unsigned int dni = 0;
-			if (!LeerBinario(in, dni)) break;
-			e.agregarDni(dni);
-		}
-		if (!in) break;
-
-		if (e.getCantidadHuespedes() == 0) {
-			e.setCantidadHuespedes(static_cast<unsigned int>(e.getNombresHuespedes().size()));
-		}
-		estadias.push_back(e);
-	}
-
-	return true;
-}
-
-bool GuardarPagos(const vector<Pago>& pagos, const string& ruta) {
-	ofstream out;
-	if (!AbrirArchivoTemporal(out, ruta)) return false;
-
-	unsigned int cantidad = static_cast<unsigned int>(pagos.size());
-	if (!EscribirBinario(out, cantidad)) {
-		return false;
-	}
-
-	for (const Pago& p : pagos) {
-		unsigned int metodo = static_cast<unsigned int>(p.getMetodo());
-		unsigned int tipo = static_cast<unsigned int>(p.getTipo());
-		if (!EscribirBinario(out, p.getId()) ||
-		    !EscribirBinario(out, p.getIdReserva()) ||
-		    !EscribirBinario(out, p.getFecha()) ||
-		    !EscribirBinario(out, p.getMonto()) ||
-		    !EscribirBinario(out, metodo) ||
-		    !EscribirBinario(out, tipo) ||
-		    !EscribirCadena(out, p.getUsuario()) ||
-		    !EscribirCadena(out, p.getObservaciones())) {
-			return false;
-		}
-	}
-
-	return FinalizarArchivoTemporal(out, ruta);
-}
-
-bool CargarPagos(vector<Pago>& pagos, const string& ruta) {
-	pagos.clear();
-	ifstream in(ruta.c_str(), ios::binary);
-	if (!in) return false;
-
-	unsigned int cantidad = 0;
-	if (!LeerBinario(in, cantidad)) {
-		return false;
-	}
-
-	for (unsigned int i = 0; i < cantidad; ++i) {
-		Pago p;
-		unsigned int id = 0, idReserva = 0, metodo = 0, tipo = 0;
-		Fecha fecha;
-		float monto = 0.0f;
-		std::string usuario, observaciones;
-		if (!LeerBinario(in, id) ||
-		    !LeerBinario(in, idReserva) ||
-		    !LeerBinario(in, fecha) ||
-		    !LeerBinario(in, monto) ||
-		    !LeerBinario(in, metodo) ||
-		    !LeerBinario(in, tipo) ||
-		    !LeerCadena(in, usuario) ||
-		    !LeerCadena(in, observaciones)) {
-			break;
-		}
-		p.setId(id);
-		p.setIdReserva(idReserva);
-		p.setFecha(fecha);
-		p.setMonto(monto < 0.0f ? -monto : monto);
-		p.setMetodo((metodo <= static_cast<unsigned int>(MetodoPago::Otro))
-			? static_cast<MetodoPago>(metodo) : MetodoPago::Otro);
-		p.setTipo((tipo <= static_cast<unsigned int>(TipoPago::Devolucion))
-			? static_cast<TipoPago>(tipo) : TipoPago::Saldo);
-		p.setUsuario(usuario);
-		p.setObservaciones(observaciones);
-		pagos.push_back(p);
-	}
-
-	return true;
-}
-
 bool CoincideFiltro(const Habitacion* h, FiltroTipoHabitacion filtro) {
 	if (h == nullptr) return false;
 
@@ -1526,12 +1055,12 @@ std::vector<size_t> GestorHotel::ReservasListasParaCheckIn(const FechaHora& ahor
 }
 
 void GestorHotel::GuardarEnArchivo() {
-	GuardarHabitaciones(m_habitaciones, "habitaciones.dat");
-	GuardarHuespedes(m_huespedes, "huespedes.dat");
-	GuardarReservas(m_reservas, "reservas.dat");
-	GuardarReservasMeta(m_reservas, "reservas_meta.dat");
-	GuardarEstadias(m_estadias, "estadias.dat");
-	GuardarPagos(m_pagos, "pagos.dat");
+	m_habitacionRepo.Guardar(m_habitaciones, "habitaciones.dat");
+	m_huespedRepo.Guardar(m_huespedes, "huespedes.dat");
+	m_reservaRepo.GuardarReservas(m_reservas, "reservas.dat");
+	m_reservaRepo.GuardarMeta(m_reservas, "reservas_meta.dat");
+	m_estadiaRepo.Guardar(m_estadias, "estadias.dat");
+	m_pagoRepo.Guardar(m_pagos, "pagos.dat");
 }
 
 void GestorHotel::CargarDesdeArchivo() {
@@ -1544,19 +1073,19 @@ void GestorHotel::CargarDesdeArchivo() {
 	m_estadias.clear();
 	m_pagos.clear();
 
-	CargarHabitaciones(m_habitaciones, "habitaciones.dat");
-	CargarHuespedes(m_huespedes, "huespedes.dat");
-	CargarReservas(m_reservas, "reservas.dat");
+	m_habitacionRepo.Cargar(m_habitaciones, "habitaciones.dat");
+	m_huespedRepo.Cargar(m_huespedes, "huespedes.dat");
+	m_reservaRepo.CargarReservas(m_reservas, "reservas.dat");
 	RelinkearReservas();
 
-	vector<ReservaMetaArchivo> metas;
-	CargarReservasMeta(metas, "reservas_meta.dat");
+	vector<ReservaMeta> metas;
+	m_reservaRepo.CargarMeta(metas, "reservas_meta.dat");
 
 	std::set<unsigned int> idsUsados;
 	unsigned int maxId = 0;
 	for (size_t i = 0; i < m_reservas.size(); ++i) {
 		Reserva& r = m_reservas[i];
-		unsigned int id = (i < metas.size()) ? metas[i].getId() : 0;
+		unsigned int id = (i < metas.size()) ? metas[i].id : 0;
 		if (id == 0 || idsUsados.find(id) != idsUsados.end()) {
 			id = maxId + 1;
 		}
@@ -1564,8 +1093,8 @@ void GestorHotel::CargarDesdeArchivo() {
 		maxId = std::max(maxId, id);
 		r.setIdReserva(id);
 
-		if (i < metas.size() && metas[i].getPrecioNoche() > 0.0f) {
-			r.setPrecioSnapshot(metas[i].getPrecioNoche(), metas[i].getTarifaPorPersona());
+		if (i < metas.size() && metas[i].precioNoche > 0.0f) {
+			r.setPrecioSnapshot(metas[i].precioNoche, metas[i].tarifaPorPersona);
 		} else {
 			Habitacion* h = BuscarHabitacion(r.getNumeroHabitacion());
 			if (h != nullptr) {
@@ -1575,8 +1104,8 @@ void GestorHotel::CargarDesdeArchivo() {
 		}
 	}
 
-	CargarEstadias(m_estadias, "estadias.dat");
-	CargarPagos(m_pagos, "pagos.dat");
+	m_estadiaRepo.Cargar(m_estadias, "estadias.dat");
+	m_pagoRepo.Cargar(m_pagos, "pagos.dat");
 
 	// No reutilizar identificadores que sigan referenciados por estadias o
 	// pagos (por ejemplo, pagos de una reserva dada de baja por no-show).
@@ -1643,4 +1172,170 @@ float GestorHotel::CalcularCargosExtraPendientes(unsigned int idReserva, const F
 	}
 
 	return totalExtra;
+}
+
+GestorHotel::DesglosePago GestorHotel::CalcularDesglosePago(unsigned int idReserva, const FechaHora& ahora) const {
+	DesglosePago d;
+	const Reserva* r = BuscarReservaPorId(idReserva);
+	if (r == nullptr) return d;
+
+	d.totalBase = r->CalcularTotal();
+	d.cargosExtra = CalcularCargosExtraPendientes(idReserva, ahora);
+	d.totalConExtras = d.totalBase + d.cargosExtra;
+	d.pagado = TotalPagadoReserva(idReserva);
+	d.pendiente = d.totalConExtras - d.pagado;
+	if (d.pendiente < 0.0f) d.pendiente = 0.0f;
+	d.montoSugerido = d.pendiente;
+
+	return d;
+}
+
+std::vector<unsigned int> GestorHotel::ProcesarBajasVencimiento(const FechaHora& ahora) {
+	std::vector<unsigned int> bajas;
+	std::vector<unsigned int> paraBaja = ReservasParaBajaPorVencimiento(ahora);
+	for (unsigned int id : paraBaja) {
+		if (EliminarReservaNoShow(id) == ResultadoOperacion::Correcto) {
+			bajas.push_back(id);
+		}
+	}
+	if (!bajas.empty()) {
+		GuardarEnArchivo();
+	}
+	return bajas;
+}
+
+ResultadoOperacion GestorHotel::CrearReserva(unsigned int numeroHabitacion, unsigned int dni,
+                                             unsigned int cantidadHuespedes,
+                                             const Fecha& checkIn, const Fecha& checkOut,
+                                             const FechaHora& ahoraEfectiva) {
+	// Validar fechas
+	if (!checkIn.esValida() || !checkOut.esValida() || checkOut <= checkIn) {
+		return ResultadoOperacion::DatosInvalidos;
+	}
+	if (cantidadHuespedes == 0) {
+		return ResultadoOperacion::DatosInvalidos;
+	}
+
+	// Buscar habitación
+	Habitacion* h = BuscarHabitacion(numeroHabitacion);
+	if (h == nullptr) {
+		return ResultadoOperacion::NoExiste;
+	}
+
+	// Validar disponibilidad (excluyendo la propia reserva si ya existiera, pero
+	// aquí es una reserva nueva, así que no hay que excluirse a sí misma).
+	if (!HabitacionDisponibleEnRango(numeroHabitacion, checkIn, checkOut, cantidadHuespedes)) {
+		return ResultadoOperacion::DatosInvalidos;
+	}
+
+	// Construir la reserva (puntero a habitación se relinkea después si es necesario)
+	Reserva r(h, numeroHabitacion, dni, cantidadHuespedes, checkIn, checkOut);
+	r.setFechaCreacion(ahoraEfectiva);
+	r.setFechaVencimientoValida(ahoraEfectiva.SumarHoras(24));
+
+	return AgregarReserva(r);
+}
+
+ResultadoOperacion GestorHotel::RealizarCheckOut(size_t indiceReserva, const Fecha& fecha,
+                                                 const std::string& usuario,
+                                                 bool forzarSalidaPasada) {
+	if (indiceReserva >= m_reservas.size()) {
+		return ResultadoOperacion::NoExiste;
+	}
+
+	const Reserva& r = m_reservas[indiceReserva];
+	unsigned int idReserva = r.getIdReserva();
+	Fecha inicio = r.getFechaInicio();
+	Fecha salida = r.getFechaSalida();
+
+	// No se puede hacer check-out antes de la fecha de entrada
+	if (fecha < inicio) {
+		return ResultadoOperacion::DatosInvalidos;
+	}
+
+	// No se puede hacer check-out el mismo día de entrada (al menos una noche)
+	if (fecha == inicio) {
+		return ResultadoOperacion::DatosInvalidos;
+	}
+
+	// Verificar estadía existente
+	const Estadia* estadia = BuscarEstadiaPorReserva(idReserva);
+	if (estadia != nullptr && estadia->getEstado() == EstadoEstadia::Finalizada) {
+		return ResultadoOperacion::YaExiste;
+	}
+
+	// Validar saldo pendiente
+	float saldo = SaldoPendienteReserva(idReserva);
+	if (saldo > 0.005f) {
+		return ResultadoOperacion::DatosInvalidos;
+	}
+
+	// Si la fecha de check-out es posterior a la salida programada y no se fuerza,
+	// se considera que la estadía ya venció (la UI debe preguntar al usuario).
+	if (fecha > salida && !forzarSalidaPasada) {
+		return ResultadoOperacion::DatosInvalidos;
+	}
+
+	// Si la fecha de check-out es anterior a la salida programada, acortar la reserva
+	if (fecha < salida) {
+		ResultadoOperacion acortar = ModificarReservaSalida(indiceReserva, fecha);
+		if (acortar != ResultadoOperacion::Correcto) {
+			return acortar;
+		}
+	}
+
+	return RegistrarCheckOut(idReserva, fecha, usuario);
+}
+
+std::vector<GestorHotel::InfoHuespedGrid> GestorHotel::ObtenerInfoHuespedesGrid() const {
+	std::vector<InfoHuespedGrid> resultado;
+
+	for (const Huesped& h : m_huespedes) {
+		InfoHuespedGrid info;
+		info.dni = h.getDni();
+		info.nombre = h.getNombre();
+		info.apellido = h.getApellido();
+		info.correo = h.getCorreoElectronico();
+
+		// Contar reservas donde este DNI es el responsable
+		unsigned int cantReservas = 0;
+		for (const Reserva& res : m_reservas) {
+			if (res.getDniResponsable() == h.getDni()) {
+				++cantReservas;
+			}
+		}
+		info.cantReservas = cantReservas;
+
+		// Contar estadias que incluyan a este huesped
+		unsigned int cantEstadias = 0;
+		for (const Estadia& e : m_estadias) {
+			bool encontrado = false;
+			for (unsigned int dni : e.getDnisHuespedes()) {
+				if (dni == h.getDni()) {
+					encontrado = true;
+					break;
+				}
+			}
+			// Compatibilidad con estadias anteriores que solo guardaban nombres
+			if (!encontrado && !e.getDnisHuespedes().empty()) {
+				encontrado = false;
+			} else if (!encontrado) {
+				std::string completo = std::string(h.getNombre()) + " " + h.getApellido();
+				for (const std::string& nombre : e.getNombresHuespedes()) {
+					if (nombre == completo) {
+						encontrado = true;
+						break;
+					}
+				}
+			}
+			if (encontrado) {
+				++cantEstadias;
+			}
+		}
+		info.cantEstadias = cantEstadias;
+
+		resultado.push_back(info);
+	}
+
+	return resultado;
 }

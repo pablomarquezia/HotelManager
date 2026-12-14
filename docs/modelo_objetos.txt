@@ -1,8 +1,6 @@
 MODELO DE OBJETOS - HOTEL MANAGER
-==================================
 
 CLASES PRINCIPALES Y RESPONSABILIDADES
---------------------------------------
 
 1. HABITACION
    Responsabilidad: representar una habitación del hotel con sus características
@@ -150,14 +148,14 @@ WinHotel ---- OptimizadorReservas     (dependencia, bajo demanda)
 WinHotel ---- Sesion                  (dependencia, permisos UI)
 
 PERSISTENCIA
-------------
-Archivos binarios con magic numbers y versionado:
-- habitaciones.dat       (habitaciones, incluye campos extra Suite)
-- huespedes.dat          (struct Huesped plano)
-- reservas.dat           (formato histórico: numHab, DNI, cant, fechas)
-- reservas_meta.dat      (idReserva, precioNoche, tarifaPorPersona)  MAGIC=HMRM
-- estadias.dat           (check-in/out, estado, nombres, DNIs)       MAGIC=HMES v2
-- pagos.dat              (id, idReserva, fecha, monto, metodo, tipo) MAGIC=HMPG
+-----------
+Archivos binarios para persistencia de datos:
+- habitaciones.dat       (estructura de Habitacion: numero, piso, tipo, capacidad, precio, disponibilidad)
+- huespedes.dat          (struct Huesped plano: dni, nombre, apellido, correo)
+- reservas.dat           (formato histórico: numeroHabitacion, dniResponsable, cantidadHuespedes, fechaInicio, fechaSalida)
+- reservas_meta.dat      (idReserva estable, precioNoche congelado al momento del check-in)
+- estadias.dat           (check-in/out, estado, cantidadHuespedes, nombres y DNIs de los hospedados)
+- pagos.dat              (id, idReserva, fecha, monto, metodoPago, tipoPago: Saldo/Devolucion)
 
 Escritura atómica: archivo .tmp + rename.
 Carga: habitaciones -> huespedes -> reservas -> relink -> meta -> estadias -> pagos.

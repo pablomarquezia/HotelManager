@@ -56,7 +56,7 @@ public:
 	const std::string& getUsuarioCheckOut() const;
 	const std::string& getObservaciones() const;
 
-	// Mutadores
+	// Setters
 	bool setIdReserva(unsigned int id);
 	bool setNumeroHabitacion(unsigned int numero);
 	bool setFechaCheckIn(const Fecha& fecha);

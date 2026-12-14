@@ -341,21 +341,18 @@ namespace {
 		           const GestorHotel& gestor, const FechaHora& ahora)
 			: PagoDialog(parent), m_monto(0.0f),
 			  m_metodo(MetodoPago::Efectivo), m_confirmado(false) {
-			float total = reserva.CalcularTotal();
-			float cargosExtra = gestor.CalcularCargosExtraPendientes(reserva.getIdReserva(), ahora);
-			float totalConExtras = total + cargosExtra;
-			float pendiente = totalConExtras - pagado;
+			GestorHotel::DesglosePago d = gestor.CalcularDesglosePago(reserva.getIdReserva(), ahora);
 
 			wxString info = wxString::Format(
 				"Reserva: Habitacion %u, DNI %u.\nTotal base: $%.2f. Cargos extra: $%.2f. "
 				"Total con extras: $%.2f. Pagado: $%.2f. Saldo pendiente: $%.2f.",
 				reserva.getNumeroHabitacion(), reserva.getDniResponsable(),
-				total, cargosExtra, totalConExtras, pagado, pendiente > 0.0f ? pendiente : 0.0f);
+				d.totalBase, d.cargosExtra, d.totalConExtras, pagado, d.pendiente);
 			m_staticTextPagoInfo->SetLabel(info);
 			m_staticTextPagoInfo->Wrap(480);
 
-			if (pendiente > 0.0f) {
-				m_txtPagoMonto->SetValue(wxString::Format("%.2f", pendiente));
+			if (d.pendiente > 0.0f) {
+				m_txtPagoMonto->SetValue(wxString::Format("%.2f", d.pendiente));
 			} else {
 				m_txtPagoMonto->SetValue("0.00");
 			}
@@ -688,30 +685,19 @@ void WinHotel::RefrescarHuespedes() {
 		m_gridHuespedes->DeleteRows(0, m_gridHuespedes->GetNumberRows());
 	}
 
-	const vector<Huesped>& huespedes = m_gestor.getHuespedes();
-	if (!huespedes.empty()) {
-		m_gridHuespedes->AppendRows(static_cast<int>(huespedes.size()));
+	std::vector<GestorHotel::InfoHuespedGrid> info = m_gestor.ObtenerInfoHuespedesGrid();
+	if (!info.empty()) {
+		m_gridHuespedes->AppendRows(static_cast<int>(info.size()));
 	}
 
-	for (int i = 0; i < static_cast<int>(huespedes.size()); ++i) {
-		const Huesped& h = huespedes[i];
-
-		unsigned int reservas = 0;
-		for (const Reserva& r : m_gestor.getReservas()) {
-			if (r.getDniResponsable() == h.getDni()) ++reservas;
-		}
-
-		unsigned int estadias = 0;
-		for (const Estadia& e : m_gestor.getEstadias()) {
-			if (EstadiaIncluyeHuesped(e, h)) ++estadias;
-		}
-
-		m_gridHuespedes->SetCellValue(i, 0, wxString::Format("%u", h.getDni()));
-		m_gridHuespedes->SetCellValue(i, 1, TextoFijo(h.getNombre(), Huesped::LONGITUD_TEXTO));
-		m_gridHuespedes->SetCellValue(i, 2, TextoFijo(h.getApellido(), Huesped::LONGITUD_TEXTO));
-		m_gridHuespedes->SetCellValue(i, 3, TextoFijo(h.getCorreoElectronico(), Huesped::LONGITUD_TEXTO));
-		m_gridHuespedes->SetCellValue(i, 4, wxString::Format("%u", reservas));
-		m_gridHuespedes->SetCellValue(i, 5, wxString::Format("%u", estadias));
+	for (int i = 0; i < static_cast<int>(info.size()); ++i) {
+		const GestorHotel::InfoHuespedGrid& h = info[i];
+		m_gridHuespedes->SetCellValue(i, 0, wxString::Format("%u", h.dni));
+		m_gridHuespedes->SetCellValue(i, 1, TextoFijo(h.nombre.c_str(), Huesped::LONGITUD_TEXTO));
+		m_gridHuespedes->SetCellValue(i, 2, TextoFijo(h.apellido.c_str(), Huesped::LONGITUD_TEXTO));
+		m_gridHuespedes->SetCellValue(i, 3, TextoFijo(h.correo.c_str(), Huesped::LONGITUD_TEXTO));
+		m_gridHuespedes->SetCellValue(i, 4, wxString::Format("%u", h.cantReservas));
+		m_gridHuespedes->SetCellValue(i, 5, wxString::Format("%u", h.cantEstadias));
 	}
 
 	m_gridHuespedes->AutoSizeColumns();
@@ -1422,38 +1408,15 @@ void WinHotel::OnCrearReserva(wxCommandEvent& event) {
 	Fecha checkIn = FechaDeCtrl(m_dateResCheckIn);
 	Fecha checkOut = FechaDeCtrl(m_dateResCheckOut);
 
-	Habitacion* h = m_gestor.BuscarHabitacion(numero);
-	if (h == nullptr) {
-		wxMessageBox(wxString::FromUTF8("No existe la habitación seleccionada."),
-		             "Nueva reserva", wxOK | wxICON_WARNING, this);
-		return;
-	}
-
-	// Verificación explícita de disponibilidad para dar mensaje claro
-	if (!m_gestor.HabitacionDisponibleEnRango(numero, checkIn, checkOut, static_cast<unsigned int>(cant))) {
-		unsigned int libre = m_gestor.HabitacionCapacidadLibreEnRango(numero, checkIn, checkOut);
-		wxString msg = wxString::Format(
-			wxT("La habitacion %u no tiene suficiente capacidad para las fechas seleccionadas.\n\n")
-			wxT("Plazas libres: %u\n")
-			wxT("Solicitadas: %u"),
-			numero, libre, static_cast<unsigned int>(cant));
-		wxMessageBox(msg, "Habitación ocupada", wxOK | wxICON_WARNING, this);
-		return;
-	}
-
-	Reserva r(h, numero, dni, static_cast<unsigned int>(cant), checkIn, checkOut);
-
 	// Usar la hora efectiva (simulada si está en play, real si está en pausa)
-	// para la fecha de creación y vencimiento de la reserva
 	FechaHora ahoraEfectiva = ObtenerHoraActualEfectiva();
-	r.setFechaCreacion(ahoraEfectiva);
-	r.setFechaVencimientoValida(ahoraEfectiva.SumarHoras(24));
 
-	ResultadoOperacion resultado = m_gestor.AgregarReserva(r);
+	ResultadoOperacion resultado = m_gestor.CrearReserva(
+		numero, dni, static_cast<unsigned int>(cant), checkIn, checkOut, ahoraEfectiva);
 	switch (resultado) {
 	case ResultadoOperacion::Correcto:
 		RefrescarTodo();
-		wxMessageBox(wxString::Format("Reserva creada. Total: $%.2f", r.CalcularTotal()),
+		wxMessageBox(wxString::Format("Reserva creada. Total: $%.2f", m_gestor.getReservas().back().CalcularTotal()),
 		             "Nueva reserva", wxOK | wxICON_INFORMATION, this);
 		LimpiarFormReserva();
 		break;
@@ -1814,18 +1777,9 @@ void WinHotel::CheckOutReserva(size_t indice) {
 		}
 	}
 
-	// T2.3: Validación de saldo pendiente antes de check-out
-	float saldo = m_gestor.SaldoPendienteReserva(idReserva);
-	if (saldo > 0.005f) {
-		wxMessageBox(wxString::Format(
-			"No se puede hacer check-out: saldo pendiente de $%.2f.\n"
-			"Registre un pago primero.", saldo),
-			"Check Out", wxOK | wxICON_ERROR, this);
-		return;
-	}
-
-	ResultadoOperacion resultado = m_gestor.RegistrarCheckOut(
-		idReserva, hoy, m_sesion.getUsuarioActual());
+	// Delegar validación de saldo y registro de check-out a GestorHotel.
+	ResultadoOperacion resultado = m_gestor.RealizarCheckOut(
+		indice, hoy, m_sesion.getUsuarioActual(), hoy > salida);
 	switch (resultado) {
 	case ResultadoOperacion::Correcto:
 		RefrescarTodo();
@@ -1840,6 +1794,28 @@ void WinHotel::CheckOutReserva(size_t indice) {
 	case ResultadoOperacion::NoExiste:
 		wxMessageBox("No se encontro la reserva o la habitacion.",
 		             "Check Out", wxOK | wxICON_WARNING, this);
+		break;
+	case ResultadoOperacion::DatosInvalidos:
+		if (hoy < inicio || hoy == inicio) {
+			wxMessageBox(wxString::Format(
+				"La reserva no puede hacerse check-out en la fecha indicada. "
+				"Fecha de entrada: %s, fecha de salida: %s, fecha actual: %s.",
+				FechaAString(inicio).c_str(),
+				FechaAString(salida).c_str(),
+				FechaAString(hoy).c_str()),
+				"Check Out", wxOK | wxICON_WARNING, this);
+		} else {
+			float saldo = m_gestor.SaldoPendienteReserva(idReserva);
+			if (saldo > 0.005f) {
+				wxMessageBox(wxString::Format(
+					"No se puede hacer check-out: saldo pendiente de $%.2f. "
+					"Registre un pago primero.", saldo),
+					"Check Out", wxOK | wxICON_ERROR, this);
+			} else {
+				wxMessageBox("No se pudo realizar el check-out. Verifique los datos de la reserva.",
+				             "Check Out", wxOK | wxICON_ERROR, this);
+			}
+		}
 		break;
 	default:
 		wxMessageBox("No se pudo registrar el check-out.",
@@ -2363,14 +2339,10 @@ void WinHotel::VerificarVencimientosReservas() {
 			"Habitacion %u, DNI %u, salida %s",
 			r->getNumeroHabitacion(), r->getDniResponsable(),
 			FechaAString(r->getFechaSalida()).c_str());
-
-		if (m_gestor.EliminarReservaNoShow(id) == ResultadoOperacion::Correcto) {
-			++bajas;
-			detalleBajas.push_back(detalle);
-			m_reservasNotificadasVencimiento.erase(id);
-			m_reservasNoShowMantenidas.erase(id);
-		}
+		detalleBajas.push_back(detalle);
+		++bajas;
 	}
+	m_gestor.ProcesarBajasVencimiento(ahora);
 
 	if (bajas > 0) {
 		RefrescarTodo();
