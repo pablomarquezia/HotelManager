@@ -1,6 +1,9 @@
 # HotelManager - Resumen del Software
 
 ## Descripción General
+
+HotelManager es una aplicación de escritorio para la gestión hotelera, desarrollada en C++14 con el framework wxWidgets 3.x. El sistema permite gestionar habitaciones, huéspedes, reservas, estadías y pagos, con una interfaz gráfica completa (WinHotel) y un simulador de tiempo para testing y demostración.
+
 ## Arquitectura y Clases Principales
 
 ### 1. Habitación (Habitacion)
