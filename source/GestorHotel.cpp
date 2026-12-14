@@ -184,13 +184,6 @@ void GuardarReservas(const vector<Reserva>& reservas, const string& ruta) {
 // reservas.dat conserva su formato historico. Los datos nuevos se guardan en
 // archivos separados
 
-const unsigned int MAGIC_RESERVAS_META = 0x484D524D; // HMRM
-const unsigned int MAGIC_ESTADIAS      = 0x484D4553; // HMES
-const unsigned int MAGIC_PAGOS         = 0x484D5047; // HMPG
-const unsigned int VERSION_RESERVAS_META = 1;
-const unsigned int VERSION_ESTADIAS      = 2;
-const unsigned int VERSION_PAGOS         = 1;
-
 class ReservaMetaArchivo {
 private:
 	unsigned int m_id;
@@ -259,11 +252,8 @@ bool GuardarReservasMeta(const vector<Reserva>& reservas, const string& ruta) {
 	ofstream out;
 	if (!AbrirArchivoTemporal(out, ruta)) return false;
 
-	unsigned int magic = MAGIC_RESERVAS_META;
-	unsigned int version = VERSION_RESERVAS_META;
 	unsigned int cantidad = static_cast<unsigned int>(reservas.size());
-	if (!EscribirBinario(out, magic) || !EscribirBinario(out, version) ||
-	    !EscribirBinario(out, cantidad)) {
+	if (!EscribirBinario(out, cantidad)) {
 		return false;
 	}
 
@@ -285,12 +275,10 @@ bool CargarReservasMeta(vector<ReservaMetaArchivo>& metas, const string& ruta) {
 	ifstream in(ruta.c_str(), ios::binary);
 	if (!in) return false;
 
-	unsigned int magic = 0, version = 0, cantidad = 0;
-	if (!LeerBinario(in, magic) || !LeerBinario(in, version) ||
-	    !LeerBinario(in, cantidad)) {
+	unsigned int cantidad = 0;
+	if (!LeerBinario(in, cantidad)) {
 		return false;
 	}
-	if (magic != MAGIC_RESERVAS_META || version != VERSION_RESERVAS_META) return false;
 
 	for (unsigned int i = 0; i < cantidad; ++i) {
 		ReservaMetaArchivo meta;
@@ -315,11 +303,8 @@ bool GuardarEstadias(const vector<Estadia>& estadias, const string& ruta) {
 	ofstream out;
 	if (!AbrirArchivoTemporal(out, ruta)) return false;
 
-	unsigned int magic = MAGIC_ESTADIAS;
-	unsigned int version = VERSION_ESTADIAS;
 	unsigned int cantidad = static_cast<unsigned int>(estadias.size());
-	if (!EscribirBinario(out, magic) || !EscribirBinario(out, version) ||
-	    !EscribirBinario(out, cantidad)) {
+	if (!EscribirBinario(out, cantidad)) {
 		return false;
 	}
 
@@ -358,12 +343,10 @@ bool CargarEstadias(vector<Estadia>& estadias, const string& ruta) {
 	ifstream in(ruta.c_str(), ios::binary);
 	if (!in) return false;
 
-	unsigned int magic = 0, version = 0, cantidad = 0;
-	if (!LeerBinario(in, magic) || !LeerBinario(in, version) ||
-	    !LeerBinario(in, cantidad)) {
+	unsigned int cantidad = 0;
+	if (!LeerBinario(in, cantidad)) {
 		return false;
 	}
-	if (magic != MAGIC_ESTADIAS || version != VERSION_ESTADIAS) return false;
 
 	for (unsigned int i = 0; i < cantidad; ++i) {
 		Estadia e;
@@ -434,11 +417,8 @@ bool GuardarPagos(const vector<Pago>& pagos, const string& ruta) {
 	ofstream out;
 	if (!AbrirArchivoTemporal(out, ruta)) return false;
 
-	unsigned int magic = MAGIC_PAGOS;
-	unsigned int version = VERSION_PAGOS;
 	unsigned int cantidad = static_cast<unsigned int>(pagos.size());
-	if (!EscribirBinario(out, magic) || !EscribirBinario(out, version) ||
-	    !EscribirBinario(out, cantidad)) {
+	if (!EscribirBinario(out, cantidad)) {
 		return false;
 	}
 
@@ -465,12 +445,10 @@ bool CargarPagos(vector<Pago>& pagos, const string& ruta) {
 	ifstream in(ruta.c_str(), ios::binary);
 	if (!in) return false;
 
-	unsigned int magic = 0, version = 0, cantidad = 0;
-	if (!LeerBinario(in, magic) || !LeerBinario(in, version) ||
-	    !LeerBinario(in, cantidad)) {
+	unsigned int cantidad = 0;
+	if (!LeerBinario(in, cantidad)) {
 		return false;
 	}
-	if (magic != MAGIC_PAGOS || version != VERSION_PAGOS) return false;
 
 	for (unsigned int i = 0; i < cantidad; ++i) {
 		Pago p;
