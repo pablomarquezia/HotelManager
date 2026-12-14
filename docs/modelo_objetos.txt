@@ -187,3 +187,15 @@ COMPILACIÓN
   g++ -std=c++14 *.cpp `wx-config --cppflags --libs` -o HotelManager
 - Configuraciones: Linux_Debug, Linux_Release, Win32_Debug, Win32_Release,
   MacOS_Debug, MacOS_Release.
+
+DISTRIBUCIÓN
+------------
+`packaging/build-package.sh` compila release y genera
+`dist/HotelManager-<VERSION>.tar.gz` con el binario, la documentación,
+`install.sh`, `uninstall.sh` y un lanzador portable.
+
+`install.sh` instala en `~/.local/share/HotelManager` sin sudo, crea el comando
+`~/.local/bin/hotelmanager` y guarda los archivos `.dat` en
+`~/.local/share/HotelManager/data`. `uninstall.sh` conserva los datos salvo que
+se use `--purge`. El binario no se versiona en GitHub: se publica como release
+asset.

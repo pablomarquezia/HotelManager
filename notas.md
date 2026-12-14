@@ -29,3 +29,5 @@
 - Pagos y noches extra (2026-12-14): RegistrarPago recibe FechaHora y valida contra SaldoPendienteReserva(id, ahora), que incluye los cargos por noches extra. El check-out deja el cargo extra pendiente en vez de registrarlo automáticamente como pago; el resumen y el comprobante también muestran ese saldo. CalcularCargosExtraPendientes usa la fecha real de salida cuando la estadía ya finalizó, para que el pendiente no siga creciendo al avanzar el simulador.
 
 - Documentación (2026-12-14): se alineó la documentación con la implementación vigente: aviso de vencimiento desde las 10:00 del día de check-in y baja automática a las 15:00. Se actualizaron docs/modelo_objetos.txt, docs/uso_ia.txt, dist/README.txt y este archivo; notas.md se normalizó a UTF-8.
+
+- Instalador (2026-12-14): se agregó `packaging/` con `build-package.sh`, `install.sh`, `uninstall.sh`, lanzador portable y `VERSION`. El paquete se instala en `~/.local` sin sudo, conserva los `.dat` en `~/.local/share/HotelManager/data` y no versiona binarios en GitHub; el binario se publica como release asset.
