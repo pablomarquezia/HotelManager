@@ -29,15 +29,40 @@ enum class FiltroTipoHabitacion {
 	Compartida
 };
 
-struct ResumenEstadisticas {
-	unsigned int total;
-	unsigned int disponibles;
-	unsigned int reservas;
-	unsigned int estadiasActivas;
-	unsigned int huespedesHospedados;
-	float ingresos;          // total estimado de reservas activas/futuras
-	float ingresosCobrados;  // pagos netos registrados
-	float saldoPendiente;    // total - pagos, solo saldos positivos
+class ResumenEstadisticas {
+private:
+	unsigned int m_total;
+	unsigned int m_disponibles;
+	unsigned int m_reservas;
+	unsigned int m_estadiasActivas;
+	unsigned int m_huespedesHospedados;
+	float m_ingresos;
+	float m_ingresosCobrados;
+	float m_saldoPendiente;
+
+public:
+	ResumenEstadisticas()
+		: m_total(0), m_disponibles(0), m_reservas(0), m_estadiasActivas(0),
+		  m_huespedesHospedados(0), m_ingresos(0.0f), m_ingresosCobrados(0.0f),
+		  m_saldoPendiente(0.0f) {}
+
+	unsigned int getTotal() const { return m_total; }
+	unsigned int getDisponibles() const { return m_disponibles; }
+	unsigned int getReservas() const { return m_reservas; }
+	unsigned int getEstadiasActivas() const { return m_estadiasActivas; }
+	unsigned int getHuespedesHospedados() const { return m_huespedesHospedados; }
+	float getIngresos() const { return m_ingresos; }
+	float getIngresosCobrados() const { return m_ingresosCobrados; }
+	float getSaldoPendiente() const { return m_saldoPendiente; }
+
+	void setTotal(unsigned int v) { m_total = v; }
+	void setDisponibles(unsigned int v) { m_disponibles = v; }
+	void setReservas(unsigned int v) { m_reservas = v; }
+	void setEstadiasActivas(unsigned int v) { m_estadiasActivas = v; }
+	void setHuespedesHospedados(unsigned int v) { m_huespedesHospedados = v; }
+	void setIngresos(float v) { m_ingresos = v; }
+	void setIngresosCobrados(float v) { m_ingresosCobrados = v; }
+	void setSaldoPendiente(float v) { m_saldoPendiente = v; }
 };
 
 class GestorHotel {

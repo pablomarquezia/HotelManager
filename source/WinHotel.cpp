@@ -81,17 +81,17 @@ namespace {
 		return wxString::FromUTF8(texto, len);
 	}
 
-	// Copia un wxString a un char[] fijo, controlando el tamano y agregando '\0'.
-	bool CopiarTexto(char* destino, size_t tam, const wxString& valor,
-	                 const wxString& campo, wxString& error) {
+	// Copia un wxString a un campo de Huesped, controlando el tamano.
+	bool AsignarTextoHuesped(Huesped& huesped,
+	                         bool (Huesped::*setter)(const std::string&),
+	                         const wxString& valor, const wxString& campo, wxString& error) {
 		wxScopedCharBuffer utf8 = valor.utf8_str();
-		if (utf8.length() >= tam) {
+		if (!(huesped.*setter)(std::string(utf8.data(), utf8.length()))) {
 			error = wxString::Format("%s no puede superar %u caracteres.",
-			                         campo.c_str(), static_cast<unsigned int>(tam - 1));
+			                         campo.c_str(),
+			                         static_cast<unsigned int>(Huesped::LONGITUD_TEXTO - 1));
 			return false;
 		}
-		std::memset(destino, 0, tam);
-		std::memcpy(destino, utf8.data(), utf8.length());
 		return true;
 	}
 
@@ -141,24 +141,24 @@ namespace {
 	}
 
 	wxString FechaAStringCorta(const Fecha& f) {
-		return wxString::Format("%02u/%02u/%04u", f.dia, f.mes, f.anio);
+		return wxString::Format("%02u/%02u/%04u", f.getDia(), f.getMes(), f.getAnio());
 	}
 
 	bool EstadiaIncluyeHuesped(const Estadia& e, const Huesped& h) {
-		for (unsigned int dni : e.dnisHuespedes) {
-			if (dni == h.dni) return true;
+		for (unsigned int dni : e.getDnisHuespedes()) {
+			if (dni == h.getDni()) return true;
 		}
 
 		// Compatibilidad con estadias anteriores, que solo guardaban nombres.
-		if (!e.dnisHuespedes.empty()) return false;
+		if (!e.getDnisHuespedes().empty()) return false;
 
 		std::string completo = std::string(
-			TextoFijo(h.Nombre, sizeof(h.Nombre)).utf8_str());
+			TextoFijo(h.getNombre(), Huesped::LONGITUD_TEXTO).utf8_str());
 		completo += " ";
 		completo += std::string(
-			TextoFijo(h.Apellido, sizeof(h.Apellido)).utf8_str());
+			TextoFijo(h.getApellido(), Huesped::LONGITUD_TEXTO).utf8_str());
 
-		for (const std::string& nombre : e.nombresHuespedes) {
+		for (const std::string& nombre : e.getNombresHuespedes()) {
 			if (nombre == completo) return true;
 		}
 		return false;
@@ -258,21 +258,21 @@ namespace {
 			nombre.Trim(true).Trim(false);
 			if (nombre.IsEmpty()) {
 				m_txtNombres[fila]->ChangeValue(
-					TextoFijo(h->Nombre, sizeof(h->Nombre)));
+					TextoFijo(h->getNombre(), Huesped::LONGITUD_TEXTO));
 			}
 
 			wxString apellido = m_txtApellidos[fila]->GetValue();
 			apellido.Trim(true).Trim(false);
 			if (apellido.IsEmpty()) {
 				m_txtApellidos[fila]->ChangeValue(
-					TextoFijo(h->Apellido, sizeof(h->Apellido)));
+					TextoFijo(h->getApellido(), Huesped::LONGITUD_TEXTO));
 			}
 
 			wxString correo = m_txtCorreos[fila]->GetValue();
 			correo.Trim(true).Trim(false);
 			if (correo.IsEmpty()) {
 				m_txtCorreos[fila]->ChangeValue(
-					TextoFijo(h->CorreoElectronico, sizeof(h->CorreoElectronico)));
+					TextoFijo(h->getCorreoElectronico(), Huesped::LONGITUD_TEXTO));
 			}
 		}
 
@@ -309,12 +309,12 @@ namespace {
 				}
 
 				Huesped h = Huesped();
-				h.dni = dni;
+				h.setDni(dni);
 				wxString error;
-				if (!CopiarTexto(h.Nombre, sizeof(h.Nombre), nombre, "Nombre", error) ||
-				    !CopiarTexto(h.Apellido, sizeof(h.Apellido), apellido, "Apellido", error) ||
-				    !CopiarTexto(h.CorreoElectronico, sizeof(h.CorreoElectronico),
-				                 correo, "Correo", error)) {
+				if (!AsignarTextoHuesped(h, &Huesped::setNombre, nombre, "Nombre", error) ||
+				    !AsignarTextoHuesped(h, &Huesped::setApellido, apellido, "Apellido", error) ||
+				    !AsignarTextoHuesped(h, &Huesped::setCorreoElectronico,
+				                        correo, "Correo", error)) {
 					wxMessageBox(error, "Check In", wxOK | wxICON_WARNING, this);
 					return;
 				}
@@ -698,7 +698,7 @@ void WinHotel::RefrescarHuespedes() {
 
 		unsigned int reservas = 0;
 		for (const Reserva& r : m_gestor.getReservas()) {
-			if (r.getDniResponsable() == h.dni) ++reservas;
+			if (r.getDniResponsable() == h.getDni()) ++reservas;
 		}
 
 		unsigned int estadias = 0;
@@ -706,10 +706,10 @@ void WinHotel::RefrescarHuespedes() {
 			if (EstadiaIncluyeHuesped(e, h)) ++estadias;
 		}
 
-		m_gridHuespedes->SetCellValue(i, 0, wxString::Format("%u", h.dni));
-		m_gridHuespedes->SetCellValue(i, 1, TextoFijo(h.Nombre, sizeof(h.Nombre)));
-		m_gridHuespedes->SetCellValue(i, 2, TextoFijo(h.Apellido, sizeof(h.Apellido)));
-		m_gridHuespedes->SetCellValue(i, 3, TextoFijo(h.CorreoElectronico, sizeof(h.CorreoElectronico)));
+		m_gridHuespedes->SetCellValue(i, 0, wxString::Format("%u", h.getDni()));
+		m_gridHuespedes->SetCellValue(i, 1, TextoFijo(h.getNombre(), Huesped::LONGITUD_TEXTO));
+		m_gridHuespedes->SetCellValue(i, 2, TextoFijo(h.getApellido(), Huesped::LONGITUD_TEXTO));
+		m_gridHuespedes->SetCellValue(i, 3, TextoFijo(h.getCorreoElectronico(), Huesped::LONGITUD_TEXTO));
 		m_gridHuespedes->SetCellValue(i, 4, wxString::Format("%u", reservas));
 		m_gridHuespedes->SetCellValue(i, 5, wxString::Format("%u", estadias));
 	}
@@ -750,9 +750,9 @@ void WinHotel::RefrescarReservas() {
 		std::string estado = EstadoReservaAString(r.Estado(ahora));
 		const Estadia* estadia = m_gestor.BuscarEstadiaPorReserva(r.getIdReserva());
 		if (estadia != nullptr) {
-			if (estadia->estado == EstadoEstadia::EnCurso) {
+			if (estadia->getEstado() == EstadoEstadia::EnCurso) {
 				estado = "Hospedado";
-			} else if (estadia->estado == EstadoEstadia::Finalizada) {
+			} else if (estadia->getEstado() == EstadoEstadia::Finalizada) {
 				estado = "Check-out";
 			}
 		}
@@ -856,7 +856,7 @@ void WinHotel::LimpiarFormReserva() {
 	ActualizarOpcionesDni(wxEmptyString, false);
 	m_spinResCantidad->SetRange(1, 20);
 	m_spinResCantidad->SetValue(1);
-	Fecha hoy = ObtenerHoraActualEfectiva().fecha;
+	Fecha hoy = ObtenerHoraActualEfectiva().getFecha();
 	FechaACtrl(hoy, m_dateResCheckIn);
 	FechaACtrl(hoy.SumarDias(1), m_dateResCheckOut);
 	m_lblResTotal->SetLabel("Total: $0.00");
@@ -933,15 +933,15 @@ Fecha WinHotel::FechaDeCtrl(wxDatePickerCtrl* c) const {
 }
 
 void WinHotel::FechaACtrl(const Fecha& f, wxDatePickerCtrl* c) {
-	c->SetValue(wxDateTime(f.dia, static_cast<wxDateTime::Month>(f.mes - 1), f.anio));
+	c->SetValue(wxDateTime(f.getDia(), static_cast<wxDateTime::Month>(f.getMes() - 1), f.getAnio()));
 }
 
 wxString WinHotel::FechaAString(const Fecha& f) const {
-	return wxString::Format("%02u/%02u/%04u", f.dia, f.mes, f.anio);
+	return wxString::Format("%02u/%02u/%04u", f.getDia(), f.getMes(), f.getAnio());
 }
 
 void WinHotel::InicializarFiltroFechas() {
-	Fecha hoy = ObtenerHoraActualEfectiva().fecha;
+	Fecha hoy = ObtenerHoraActualEfectiva().getFecha();
 	FechaACtrl(hoy, m_dateHabFiltroDesde);
 	FechaACtrl(hoy.SumarDias(1), m_dateHabFiltroHasta);
 }
@@ -966,16 +966,16 @@ void WinHotel::ActualizarEstadisticas() {
 	int filtro = m_choiceEstTipo->GetSelection();
 	if (filtro < 0) filtro = 0;
 
-	Fecha hoy = ObtenerHoraActualEfectiva().fecha;
+	Fecha hoy = ObtenerHoraActualEfectiva().getFecha();
 	ResumenEstadisticas resumen = m_gestor.CalcularResumen(FiltroDesdeCombo(filtro), hoy);
-	m_lblEstTotalHab->SetLabel(wxString::Format("%u", resumen.total));
-	m_lblEstDisponibles->SetLabel(wxString::Format("%u", resumen.disponibles));
-	m_lblEstReservas->SetLabel(wxString::Format("%u", resumen.reservas));
-	m_lblEstIngresos->SetLabel(wxString::Format("$%.2f", resumen.ingresos));
-	m_lblEstEstadias->SetLabel(wxString::Format("%u", resumen.estadiasActivas));
-	m_lblEstHospedados->SetLabel(wxString::Format("%u", resumen.huespedesHospedados));
-	m_lblEstCobrados->SetLabel(wxString::Format("$%.2f", resumen.ingresosCobrados));
-	m_lblEstPendiente->SetLabel(wxString::Format("$%.2f", resumen.saldoPendiente));
+	m_lblEstTotalHab->SetLabel(wxString::Format("%u", resumen.getTotal()));
+	m_lblEstDisponibles->SetLabel(wxString::Format("%u", resumen.getDisponibles()));
+	m_lblEstReservas->SetLabel(wxString::Format("%u", resumen.getReservas()));
+	m_lblEstIngresos->SetLabel(wxString::Format("$%.2f", resumen.getIngresos()));
+	m_lblEstEstadias->SetLabel(wxString::Format("%u", resumen.getEstadiasActivas()));
+	m_lblEstHospedados->SetLabel(wxString::Format("%u", resumen.getHuespedesHospedados()));
+	m_lblEstCobrados->SetLabel(wxString::Format("$%.2f", resumen.getIngresosCobrados()));
+	m_lblEstPendiente->SetLabel(wxString::Format("$%.2f", resumen.getSaldoPendiente()));
 	Layout();
 }
 
@@ -994,10 +994,10 @@ bool WinHotel::HuespedDesdeFormulario(Huesped& datos, wxString& error) const {
 	correo.Trim(true).Trim(false);
 
 	datos = Huesped();
-	datos.dni = dni;
-	if (!CopiarTexto(datos.Nombre, sizeof(datos.Nombre), nombre, "Nombre", error)) return false;
-	if (!CopiarTexto(datos.Apellido, sizeof(datos.Apellido), apellido, "Apellido", error)) return false;
-	if (!CopiarTexto(datos.CorreoElectronico, sizeof(datos.CorreoElectronico), correo, "Correo", error)) return false;
+	datos.setDni(dni);
+	if (!AsignarTextoHuesped(datos, &Huesped::setNombre, nombre, "Nombre", error)) return false;
+	if (!AsignarTextoHuesped(datos, &Huesped::setApellido, apellido, "Apellido", error)) return false;
+	if (!AsignarTextoHuesped(datos, &Huesped::setCorreoElectronico, correo, "Correo", error)) return false;
 
 	return true;
 }
@@ -1295,7 +1295,7 @@ void WinHotel::OnVerTodasHabitaciones(wxCommandEvent& event) {
 	m_choiceHabFiltroTipo->SetSelection(0);
 	m_filtroRangoActivo = false;
 
-	Fecha hoy = ObtenerHoraActualEfectiva().fecha;
+	Fecha hoy = ObtenerHoraActualEfectiva().getFecha();
 	FechaACtrl(hoy, m_dateHabFiltroDesde);
 	FechaACtrl(hoy.SumarDias(1), m_dateHabFiltroHasta);
 
@@ -1344,9 +1344,9 @@ void WinHotel::ActualizarOpcionesDni(const wxString& textoOriginal, bool abrir) 
 	if (!texto.IsEmpty()) {
 		std::set<unsigned int> coincidencias;
 		for (const Huesped& h : m_gestor.getHuespedes()) {
-			wxString dni = wxString::Format("%u", h.dni);
+			wxString dni = wxString::Format("%u", h.getDni());
 			if (dni.StartsWith(texto)) {
-				coincidencias.insert(h.dni);
+				coincidencias.insert(h.getDni());
 			}
 		}
 
@@ -1733,7 +1733,7 @@ void WinHotel::CheckOutReserva(size_t indice) {
 	if (indice >= m_gestor.getReservas().size()) return;
 
 	const Reserva& r = m_gestor.getReservas()[indice];
-	Fecha hoy = ObtenerHoraActualEfectiva().fecha;
+	Fecha hoy = ObtenerHoraActualEfectiva().getFecha();
 	Fecha inicio = r.getFechaInicio();
 	Fecha salida = r.getFechaSalida();
 	unsigned int numero = r.getNumeroHabitacion();
@@ -1762,7 +1762,7 @@ void WinHotel::CheckOutReserva(size_t indice) {
 
 	unsigned int idReserva = r.getIdReserva();
 	const Estadia* estadia = m_gestor.BuscarEstadiaPorReserva(idReserva);
-	if (estadia != nullptr && estadia->estado == EstadoEstadia::Finalizada) {
+	if (estadia != nullptr && estadia->getEstado() == EstadoEstadia::Finalizada) {
 		wxMessageBox("El check-out de esta reserva ya fue registrado.",
 		             "Check Out", wxOK | wxICON_INFORMATION, this);
 		return;
@@ -1771,7 +1771,7 @@ void WinHotel::CheckOutReserva(size_t indice) {
 	bool sinCheckIn = (estadia == nullptr);
 
 	if (hoy > salida) {
-		if (sinCheckIn || estadia->estado != EstadoEstadia::EnCurso) {
+		if (sinCheckIn || estadia->getEstado() != EstadoEstadia::EnCurso) {
 			wxString mensaje = "La reserva ya finalizo segun la fecha de salida (";
 			mensaje += FechaAString(salida);
 			mensaje += "). No es necesario registrar el check-out.";
@@ -1896,14 +1896,14 @@ void WinHotel::OnOpcionesReserva(wxCommandEvent& event) {
 		static_cast<unsigned int>(cant), checkIn, checkOut);
 
 	DialogOpciones dlg(this);
-	dlg.CargarOpciones(resultado.opciones);
+	dlg.CargarOpciones(resultado.getOpciones());
 
 	if (dlg.ShowModal() != wxID_OK) return;
 
 	size_t idx = dlg.OpcionSeleccionada();
-	if (idx >= resultado.opciones.size()) return;
+	if (idx >= resultado.getOpciones().size()) return;
 
-	const Propuesta& p = resultado.opciones[idx];
+	const Propuesta& p = resultado.getOpciones()[idx];
 
 	// Obtener DNI responsable del formulario
 	wxString dniTexto = m_txtResDni->GetValue();
@@ -1930,8 +1930,8 @@ void WinHotel::OnOpcionesReserva(wxCommandEvent& event) {
 	// Crear una Reserva por cada habitación de la propuesta, todas con el mismo grupo
 	unsigned int creadas = 0;
 	unsigned int fallidas = 0;
-	for (size_t j = 0; j < p.habitaciones.size(); ++j) {
-		Reserva r(nullptr, p.habitaciones[j]->getNumero(), dni, p.personas[j], checkIn, checkOut, grupo_id);
+	for (size_t j = 0; j < p.getHabitaciones().size(); ++j) {
+		Reserva r(nullptr, p.getHabitaciones()[j]->getNumero(), dni, p.getPersonas()[j], checkIn, checkOut, grupo_id);
 		ResultadoOperacion res = m_gestor.AgregarReserva(r);
 		if (res == ResultadoOperacion::Correcto) {
 			++creadas;
@@ -1975,10 +1975,10 @@ void WinHotel::OnSeleccionHuesped(wxGridEvent& event) {
 		return;
 	}
 
-	m_txtHueDni->SetValue(wxString::Format("%u", h->dni));
-	m_txtHueNombre->SetValue(TextoFijo(h->Nombre, sizeof(h->Nombre)));
-	m_txtHueApellido->SetValue(TextoFijo(h->Apellido, sizeof(h->Apellido)));
-	m_txtHueCorreo->SetValue(TextoFijo(h->CorreoElectronico, sizeof(h->CorreoElectronico)));
+	m_txtHueDni->SetValue(wxString::Format("%u", h->getDni()));
+	m_txtHueNombre->SetValue(TextoFijo(h->getNombre(), Huesped::LONGITUD_TEXTO));
+	m_txtHueApellido->SetValue(TextoFijo(h->getApellido(), Huesped::LONGITUD_TEXTO));
+	m_txtHueCorreo->SetValue(TextoFijo(h->getCorreoElectronico(), Huesped::LONGITUD_TEXTO));
 
 	event.Skip();
 }
@@ -2102,7 +2102,7 @@ void WinHotel::OnBuscarHuesped(wxCommandEvent& event) {
 
 	RefrescarHuespedes();
 
-	wxString texto = wxString::Format("%u", huesped->dni);
+	wxString texto = wxString::Format("%u", huesped->getDni());
 	for (int fila = 0; fila < m_gridHuespedes->GetNumberRows(); ++fila) {
 		if (m_gridHuespedes->GetCellValue(fila, 0) == texto) {
 			m_gridHuespedes->ClearSelection();
@@ -2132,7 +2132,7 @@ void WinHotel::OnGenerarComprobante(wxCommandEvent& event) {
 	int filtro = m_choiceEstTipo->GetSelection();
 	if (filtro < 0) filtro = 0;
 	FechaHora ahora = ObtenerHoraActualEfectiva();
-	Fecha hoy = ahora.fecha;
+	Fecha hoy = ahora.getFecha();
 	ResumenEstadisticas resumen = m_gestor.CalcularResumen(FiltroDesdeCombo(filtro), hoy);
 
 	wxFileDialog dlg(this, "Guardar comprobante", "", "comprobante.txt",
@@ -2151,15 +2151,15 @@ void WinHotel::OnGenerarComprobante(wxCommandEvent& event) {
 	out << "Comprobante de estadísticas - HotelManager\n";
 	out << "Fecha: " << wxDateTime::Now().Format("%d/%m/%Y %H:%M").ToStdString() << "\n";
 	out << "Filtro: " << FiltroNombre(filtro).ToStdString() << "\n\n";
-	out << "Total de habitaciones: " << resumen.total << "\n";
-	out << "Habitaciones disponibles: " << resumen.disponibles << "\n";
-	out << "Reservas cargadas: " << resumen.reservas << "\n";
-	out << "Estadias activas: " << resumen.estadiasActivas << "\n";
-	out << "Huespedes hospedados: " << resumen.huespedesHospedados << "\n";
+	out << "Total de habitaciones: " << resumen.getTotal() << "\n";
+	out << "Habitaciones disponibles: " << resumen.getDisponibles() << "\n";
+	out << "Reservas cargadas: " << resumen.getReservas() << "\n";
+	out << "Estadias activas: " << resumen.getEstadiasActivas() << "\n";
+	out << "Huespedes hospedados: " << resumen.getHuespedesHospedados() << "\n";
 	out << std::fixed << std::setprecision(2);
-	out << "Ingresos estimados: $" << resumen.ingresos << "\n";
-	out << "Ingresos cobrados: $" << resumen.ingresosCobrados << "\n";
-	out << "Saldo pendiente: $" << resumen.saldoPendiente << "\n\n";
+	out << "Ingresos estimados: $" << resumen.getIngresos() << "\n";
+	out << "Ingresos cobrados: $" << resumen.getIngresosCobrados() << "\n";
+	out << "Saldo pendiente: $" << resumen.getSaldoPendiente() << "\n\n";
 
 	out << "Detalle de reservas\n";
 	out << "Habitacion\tDNI\tCheck-in\tCheck-out\tNoches\tTotal\tPagado\tSaldo\tEstado\n";
@@ -2182,39 +2182,40 @@ void WinHotel::OnGenerarComprobante(wxCommandEvent& event) {
 	out << "\nEstadias\n";
 	out << "Reserva\tHabitacion\tCheck-in\tCheck-out\tEstado\tHuespedes\tNombres\n";
 	for (const Estadia& e : m_gestor.getEstadias()) {
-		Habitacion* h = m_gestor.BuscarHabitacion(e.numeroHabitacion);
+		Habitacion* h = m_gestor.BuscarHabitacion(e.getNumeroHabitacion());
 		if (h == nullptr || !CoincideFiltroTipo(h, filtro)) continue;
 
 		std::string nombres;
-		for (size_t i = 0; i < e.nombresHuespedes.size(); ++i) {
+		const auto& noms = e.getNombresHuespedes();
+		for (size_t i = 0; i < noms.size(); ++i) {
 			if (i > 0) nombres += ", ";
-			nombres += e.nombresHuespedes[i];
+			nombres += noms[i];
 		}
 		if (nombres.empty()) nombres = "(sin nombres)";
 
-		out << e.idReserva << "\t"
-		    << e.numeroHabitacion << "\t"
-		    << FechaAString(e.fechaCheckIn).ToStdString() << "\t"
-		    << (e.fechaCheckOut.esValida() ? FechaAString(e.fechaCheckOut).ToStdString() : std::string("-")) << "\t"
-		    << EstadoEstadiaAString(e.estado) << "\t"
-		    << e.cantidadHuespedes << "\t"
+		out << e.getIdReserva() << "\t"
+		    << e.getNumeroHabitacion() << "\t"
+		    << FechaAString(e.getFechaCheckIn()).ToStdString() << "\t"
+		    << (e.getFechaCheckOut().esValida() ? FechaAString(e.getFechaCheckOut()).ToStdString() : std::string("-")) << "\t"
+		    << EstadoEstadiaAString(e.getEstado()) << "\t"
+		    << e.getCantidadHuespedes() << "\t"
 		    << nombres << "\n";
 	}
 
 	out << "\nPagos\n";
 	out << "Reserva\tFecha\tMonto\tMetodo\tTipo\tUsuario\n";
 	for (const Pago& p : m_gestor.getPagos()) {
-		const Reserva* r = m_gestor.BuscarReservaPorId(p.idReserva);
+		const Reserva* r = m_gestor.BuscarReservaPorId(p.getIdReserva());
 		if (r == nullptr) continue;
 		Habitacion* h = m_gestor.BuscarHabitacion(r->getNumeroHabitacion());
 		if (h == nullptr || !CoincideFiltroTipo(h, filtro)) continue;
 
-		out << p.idReserva << "\t"
-		    << FechaAString(p.fecha).ToStdString() << "\t"
-		    << p.monto << "\t"
-		    << MetodoPagoAString(p.metodo) << "\t"
-		    << TipoPagoAString(p.tipo) << "\t"
-		    << p.usuario << "\n";
+		out << p.getIdReserva() << "\t"
+		    << FechaAString(p.getFecha()).ToStdString() << "\t"
+		    << p.getMonto() << "\t"
+		    << MetodoPagoAString(p.getMetodo()) << "\t"
+		    << TipoPagoAString(p.getTipo()) << "\t"
+		    << p.getUsuario() << "\n";
 	}
 
 	out.close();
@@ -2253,26 +2254,26 @@ void WinHotel::DialogOpciones::CargarOpciones(const std::vector<Propuesta>& opci
 			return;
 		}
 		const Propuesta& p = opciones[idx];
-		setValor(txtTipo, p.piso == 0 ? wxT("Varios pisos") : wxString::Format(wxT("Piso %u"), p.piso));
+		setValor(txtTipo, p.getPiso() == 0 ? wxT("Varios pisos") : wxString::Format(wxT("Piso %u"), p.getPiso()));
 
 		wxString habs;
-		for (size_t j = 0; j < p.habitaciones.size(); ++j) {
+		for (size_t j = 0; j < p.getHabitaciones().size(); ++j) {
 			if (j > 0) habs += wxT(", ");
-			habs += wxString::Format(wxT("%u"), p.habitaciones[j]->getNumero());
+			habs += wxString::Format(wxT("%u"), p.getHabitaciones()[j]->getNumero());
 		}
 		setValor(txtHab, habs);
 
 		wxString pers;
-		for (size_t j = 0; j < p.personas.size(); ++j) {
+		for (size_t j = 0; j < p.getPersonas().size(); ++j) {
 			if (j > 0) pers += wxT(", ");
-			pers += wxString::Format(wxT("%u"), p.personas[j]);
+			pers += wxString::Format(wxT("%u"), p.getPersonas()[j]);
 		}
 		setValor(txtPers, pers);
 
-		setValor(txtCap, wxString::Format(wxT("%u"), p.capacidadTotal));
-		setValor(txtOcup, wxString::Format(wxT("%.1f%%"), p.porcentajeOcupacion));
-		setValor(txtNoches, wxString::Format(wxT("%u"), p.noches));
-		setValor(txtPrecio, wxString::Format(wxT("$%.2f"), p.precioTotalPeriodo));
+		setValor(txtCap, wxString::Format(wxT("%u"), p.getCapacidadTotal()));
+		setValor(txtOcup, wxString::Format(wxT("%.1f%%"), p.getPorcentajeOcupacion()));
+		setValor(txtNoches, wxString::Format(wxT("%u"), p.getNoches()));
+		setValor(txtPrecio, wxString::Format(wxT("$%.2f"), p.getPrecioTotalPeriodo()));
 	};
 
 	llenarOpcion(0, m_staticText41, m_staticText43, m_staticText45,
@@ -2410,7 +2411,7 @@ void WinHotel::VerificarVencimientosReservas() {
 
 	// 4. Estadias con fecha de salida vencida sin check-out.
 	std::vector<size_t> vencidasCheckout =
-		m_gestor.ReservasConEstadiaVencidaSinCheckOut(ahora.fecha);
+		m_gestor.ReservasConEstadiaVencidaSinCheckOut(ahora.getFecha());
 	for (size_t idx : vencidasCheckout) {
 		if (idx >= m_gestor.getReservas().size()) continue;
 		unsigned int id = m_gestor.getReservas()[idx].getIdReserva();
@@ -2605,10 +2606,10 @@ void WinHotel::MostrarDialogoEstadiaVencida(size_t indiceReserva) {
 	const Estadia* estadia = m_gestor.BuscarEstadiaPorReserva(idReserva);
 	if (!estadia) return;
 
-	// Pre-formatear strings para el diálogo
-	wxString checkInStr = FechaAString(estadia->fechaCheckIn);
+		// Pre-formatear strings para el diálogo
+	wxString checkInStr = FechaAString(estadia->getFechaCheckIn());
 	wxString salidaProgStr = FechaAString(r.getFechaSalida());
-	Fecha hoy = ObtenerHoraActualEfectiva().fecha;
+	Fecha hoy = ObtenerHoraActualEfectiva().getFecha();
 	wxString hoyStr = FechaAString(hoy);
 	Fecha sugerida = r.getFechaSalida();
 	if (hoy > sugerida) sugerida = hoy;

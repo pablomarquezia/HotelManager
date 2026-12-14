@@ -3,13 +3,23 @@
 
 #include <string>
 
-struct Fecha {
-	unsigned int dia;
-	unsigned int mes;
-	unsigned int anio;
+class Fecha {
+private:
+	unsigned int m_dia;
+	unsigned int m_mes;
+	unsigned int m_anio;
 
+public:
 	Fecha();
 	Fecha(unsigned int dia, unsigned int mes, unsigned int anio);
+
+	unsigned int getDia() const;
+	unsigned int getMes() const;
+	unsigned int getAnio() const;
+
+	void setDia(unsigned int dia);
+	void setMes(unsigned int mes);
+	void setAnio(unsigned int anio);
 
 	// Fecha actual segun la hora local del sistema (sin depender de la GUI).
 	static Fecha Hoy();

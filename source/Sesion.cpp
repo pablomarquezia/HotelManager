@@ -2,10 +2,25 @@
 #include <fstream>
 #include <cstring>
 
-struct UsuarioRegistro {
-	char usuario[50];
-	char clave[50];
-	unsigned int nivel;
+class UsuarioRegistro {
+private:
+	char m_usuario[50];
+	char m_clave[50];
+	unsigned int m_nivel;
+
+public:
+	UsuarioRegistro() : m_nivel(0) {
+		m_usuario[0] = '\0';
+		m_clave[0] = '\0';
+	}
+
+	const char* getUsuario() const { return m_usuario; }
+	const char* getClave() const { return m_clave; }
+	unsigned int getNivel() const { return m_nivel; }
+
+	void setUsuario(const char* u) { std::strncpy(m_usuario, u, 49); m_usuario[49] = '\0'; }
+	void setClave(const char* c) { std::strncpy(m_clave, c, 49); m_clave[49] = '\0'; }
+	void setNivel(unsigned int n) { m_nivel = n; }
 };
 
 static const char* RUTA_USUARIOS = "usuarios.dat";
@@ -42,18 +57,19 @@ bool Sesion::cargarUsuariosPorDefecto() const {
 	std::ofstream out(RUTA_USUARIOS, std::ios::binary | std::ios::trunc);
 	if (!out) return false;
 
-	UsuarioRegistro defaults[] = {
-		{"admin", "", 0},   // Administrador
-		{"recepcion", "", 1}, // Recepcionista
-		{"mantenimiento", "", 2} // Mantenimiento
-	};
+	UsuarioRegistro defaults[3];
+	defaults[0].setUsuario("admin");
+	defaults[0].setNivel(0);
+	defaults[1].setUsuario("recepcion");
+	defaults[1].setNivel(1);
+	defaults[2].setUsuario("mantenimiento");
+	defaults[2].setNivel(2);
 
 	// Encriptar claves por defecto
 	std::string claves[] = {"admin123", "rec123", "mant123"};
 	for (int i = 0; i < 3; ++i) {
 		std::string enc = encriptarClave(claves[i]);
-		std::strncpy(defaults[i].clave, enc.c_str(), sizeof(defaults[i].clave) - 1);
-		defaults[i].clave[sizeof(defaults[i].clave) - 1] = '\0';
+		defaults[i].setClave(enc.c_str());
 	}
 
 	out.write(reinterpret_cast<const char*>(defaults), sizeof(defaults));
@@ -71,8 +87,8 @@ bool Sesion::validarCredenciales(const std::string& usuario, const std::string& 
 
 	UsuarioRegistro reg;
 	while (in.read(reinterpret_cast<char*>(&reg), sizeof(reg))) {
-		if (std::strcmp(reg.usuario, usuario.c_str()) == 0 &&
-		    std::strcmp(reg.clave, claveEncriptada.c_str()) == 0) {
+		if (std::strcmp(reg.getUsuario(), usuario.c_str()) == 0 &&
+		    std::strcmp(reg.getClave(), claveEncriptada.c_str()) == 0) {
 			return true;
 		}
 	}

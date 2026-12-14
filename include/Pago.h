@@ -35,26 +35,40 @@ inline std::string TipoPagoAString(TipoPago tipo) {
 	return "Saldo";
 }
 
-struct Pago {
-	unsigned int id;
-	unsigned int idReserva;
-	Fecha fecha;
-	float monto;
-	MetodoPago metodo;
-	TipoPago tipo;
-	std::string usuario;
-	std::string observaciones;
+class Pago {
+private:
+	unsigned int m_id;
+	unsigned int m_idReserva;
+	Fecha m_fecha;
+	float m_monto;
+	MetodoPago m_metodo;
+	TipoPago m_tipo;
+	std::string m_usuario;
+	std::string m_observaciones;
 
-	Pago()
-		: id(0), idReserva(0), fecha(), monto(0.0f),
-		  metodo(MetodoPago::Efectivo), tipo(TipoPago::Saldo) {}
-
+public:
+	Pago();
 	Pago(unsigned int idReserva, const Fecha& fecha, float monto,
 	     MetodoPago metodo, TipoPago tipo, const std::string& usuario,
-	     const std::string& observaciones = "")
-		: id(0), idReserva(idReserva), fecha(fecha), monto(monto),
-		  metodo(metodo), tipo(tipo), usuario(usuario),
-		  observaciones(observaciones) {}
+	     const std::string& observaciones = "");
+
+	unsigned int getId() const;
+	unsigned int getIdReserva() const;
+	const Fecha& getFecha() const;
+	float getMonto() const;
+	MetodoPago getMetodo() const;
+	TipoPago getTipo() const;
+	const std::string& getUsuario() const;
+	const std::string& getObservaciones() const;
+
+	bool setId(unsigned int id);
+	bool setIdReserva(unsigned int idReserva);
+	bool setFecha(const Fecha& fecha);
+	bool setMonto(float monto);
+	bool setMetodo(MetodoPago metodo);
+	bool setTipo(TipoPago tipo);
+	bool setUsuario(const std::string& usuario);
+	bool setObservaciones(const std::string& observaciones);
 };
 
 #endif

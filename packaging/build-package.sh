@@ -14,15 +14,35 @@ TARBALL="$DIST_DIR/HotelManager-$VERSION.tar.gz"
 
 [[ -f "$DIST_DIR/README.txt" ]] || { echo "Error: falta dist/README.txt" >&2; exit 1; }
 
+"$PROJECT_ROOT/packaging/sync-generated.sh"
+
 echo "Compilando release $VERSION..."
 rm -rf "$STAGE"
 mkdir -p "$STAGE/bin" "$STAGE/doc" "$STAGE/lib"
 
-g++ -std=c++14 -O2 $(wx-config --cppflags) -Wno-unused-local-typedefs \
-	Application.cpp Fecha.cpp FechaHora.cpp GestorHotel.cpp \
-	Habitacion.cpp HabitacionCompartida.cpp HabitacionSuite.cpp \
-	OptimizadorReservas.cpp Reserva.cpp Sesion.cpp Simulador.cpp \
-	WinExample.cpp WinHotel.cpp WinPrincipal.cpp wxfb_project.cpp \
+FUENTES=(
+	source/Application.cpp
+	source/Estadia.cpp
+	source/Fecha.cpp
+	source/FechaHora.cpp
+	source/GestorHotel.cpp
+	source/Habitacion.cpp
+	source/HabitacionCompartida.cpp
+	source/HabitacionSuite.cpp
+	source/Huesped.cpp
+	source/OptimizadorReservas.cpp
+	source/Pago.cpp
+	source/Reserva.cpp
+	source/Sesion.cpp
+	source/Simulador.cpp
+	source/WinExample.cpp
+	source/WinHotel.cpp
+	source/WinPrincipal.cpp
+	source/wxfb_project.cpp
+)
+
+g++ -std=c++14 -O2 -Iinclude $(wx-config --cppflags) -Wno-unused-local-typedefs \
+	"${FUENTES[@]}" \
 	-o "$STAGE/bin/HotelManager.bin" $(wx-config --libs)
 
 strip "$STAGE/bin/HotelManager.bin"

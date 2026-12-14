@@ -62,18 +62,18 @@ float Reserva::CalcularTotal() const {
 
 EstadoReserva Reserva::Estado(const FechaHora& ahora) const {
 	// Si ya pasó la fecha de salida, está finalizada
-	if (ahora.fecha >= m_fecha_salida) return EstadoReserva::Finalizada;
+	if (ahora.getFecha() >= m_fecha_salida) return EstadoReserva::Finalizada;
 	
 	// Si estamos en el día de check-in
-	if (ahora.fecha == m_fecha_inicio) {
+	if (ahora.getFecha() == m_fecha_inicio) {
 		// Después de las 10:00 y sin check-in -> Tardía
-		if (ahora.hora >= 10) return EstadoReserva::Tardia;
+		if (ahora.getHora() >= 10) return EstadoReserva::Tardia;
 		// Antes de las 10:00 -> Futura (aún no empezó el día de check-in para efectos de estado)
 		return EstadoReserva::Futura;
 	}
 	
 	// Si la fecha actual es anterior al check-in -> Futura
-	if (ahora.fecha < m_fecha_inicio) return EstadoReserva::Futura;
+	if (ahora.getFecha() < m_fecha_inicio) return EstadoReserva::Futura;
 	
 	// Si la fecha actual es posterior al check-in pero anterior a salida -> En curso
 	return EstadoReserva::EnCurso;
@@ -220,7 +220,7 @@ bool Reserva::estaEnVentanaLateCheckin(const FechaHora& ahora) const {
 
 	// Verificar que estamos en el mismo día del check-in y pasamos la hora límite
 	if (m_hora_limite_checkin > 0) {
-		FechaHora horaLimite(m_fecha_inicio.dia, m_fecha_inicio.mes, m_fecha_inicio.anio,
+		FechaHora horaLimite(m_fecha_inicio.getDia(), m_fecha_inicio.getMes(), m_fecha_inicio.getAnio(),
 							 m_hora_limite_checkin, 0);
 		return ahora > horaLimite && ahora <= m_fecha_vencimiento_valida;
 	}

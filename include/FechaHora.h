@@ -3,14 +3,25 @@
 
 #include "Fecha.h"
 
-struct FechaHora {
-	Fecha fecha;
-	unsigned int hora;   // 0-23
-	unsigned int minuto; // 0-59
+class FechaHora {
+private:
+	Fecha m_fecha;
+	unsigned int m_hora;   // 0-23
+	unsigned int m_minuto; // 0-59
 
+public:
 	FechaHora();
 	FechaHora(unsigned int d, unsigned int m, unsigned int a,
 			  unsigned int h, unsigned int min);
+
+	const Fecha& getFecha() const;
+	unsigned int getHora() const;
+	unsigned int getMinuto() const;
+
+	void setFecha(const Fecha& fecha);
+	void setHora(unsigned int hora);
+	void setMinuto(unsigned int minuto);
+
 	static FechaHora DesdeFecha(const Fecha& f);
 	static FechaHora Ahora();
 

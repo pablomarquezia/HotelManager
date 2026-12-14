@@ -88,17 +88,15 @@ Propuesta OptimizadorReservas::BuscarMejorCombinacionGlobal(
 
 		float precioTotal = CalcularPrecioTotal(combo, personas, noches);
 		Propuesta prop;
-		prop.habitaciones = combo;
-		prop.personas = personas;
-		prop.personasTotales = personasTotales;
-		prop.capacidadTotal = capTotal;
-		prop.capacidadDesaprovechada = capTotal - personasTotales;
-		prop.porcentajeOcupacion = (capTotal > 0)
-			? (static_cast<double>(personasTotales) / capTotal * 100.0)
-			: 0.0;
-		prop.precioPorNoche = precioTotal / (noches > 0 ? noches : 1);
-		prop.precioTotalPeriodo = precioTotal;
-		prop.noches = noches;
+		prop.setHabitaciones(combo);
+		prop.setPersonas(personas);
+		prop.setPersonasTotales(personasTotales);
+		prop.setCapacidadTotal(capTotal);
+		prop.setCapacidadDesaprovechada(capTotal - personasTotales);
+		prop.setPorcentajeOcupacion((capTotal > 0) ? (static_cast<double>(personasTotales) / capTotal * 100.0) : 0.0);
+		prop.setPrecioPorNoche(precioTotal / (noches > 0 ? noches : 1));
+		prop.setPrecioTotalPeriodo(precioTotal);
+		prop.setNoches(noches);
 
 		// Piso: 0 si mezcla, nro de piso si todas son del mismo piso
 		unsigned int piso = combo[0]->getPiso();
@@ -106,7 +104,7 @@ Propuesta OptimizadorReservas::BuscarMejorCombinacionGlobal(
 		for (Habitacion* h : combo) {
 			if (h->getPiso() != piso) { mismoPiso = false; break; }
 		}
-		prop.piso = mismoPiso ? piso : 0;
+		prop.setPiso(mismoPiso ? piso : 0);
 
 		if (!tieneMejor || OrdenarPropuestas(prop, mejor)) {
 			mejor = prop;
@@ -182,18 +180,16 @@ std::vector<Propuesta> OptimizadorReservas::BuscarMejoresCombinacionesPorPiso(
 			unsigned int noches = CalcularNoches(checkIn, checkOut);
 			float precioTotal = CalcularPrecioTotal(combo, personas, noches);
 			Propuesta prop;
-			prop.habitaciones = combo;
-			prop.personas = personas;
-			prop.personasTotales = personasTotales;
-			prop.capacidadTotal = capTotal;
-			prop.capacidadDesaprovechada = capTotal - personasTotales;
-			prop.porcentajeOcupacion = (capTotal > 0)
-				? (static_cast<double>(personasTotales) / capTotal * 100.0)
-				: 0.0;
-			prop.precioPorNoche = precioTotal / (noches > 0 ? noches : 1);
-			prop.precioTotalPeriodo = precioTotal;
-			prop.noches = noches;
-			prop.piso = piso;
+			prop.setHabitaciones(combo);
+			prop.setPersonas(personas);
+			prop.setPersonasTotales(personasTotales);
+			prop.setCapacidadTotal(capTotal);
+			prop.setCapacidadDesaprovechada(capTotal - personasTotales);
+			prop.setPorcentajeOcupacion((capTotal > 0) ? (static_cast<double>(personasTotales) / capTotal * 100.0) : 0.0);
+			prop.setPrecioPorNoche(precioTotal / (noches > 0 ? noches : 1));
+			prop.setPrecioTotalPeriodo(precioTotal);
+			prop.setNoches(noches);
+			prop.setPiso(piso);
 
 			if (!tieneMejor || OrdenarPropuestas(prop, mejor)) {
 				mejor = prop;
@@ -234,19 +230,19 @@ std::vector<Propuesta> OptimizadorReservas::BuscarMejoresCombinacionesPorPiso(
 }
 
 bool OptimizadorReservas::OrdenarPropuestas(const Propuesta& a, const Propuesta& b) const {
-	if (a.precioTotalPeriodo != b.precioTotalPeriodo)
-		return a.precioTotalPeriodo < b.precioTotalPeriodo;
-	if (a.habitaciones.size() != b.habitaciones.size())
-		return a.habitaciones.size() < b.habitaciones.size();
-	return a.capacidadDesaprovechada < b.capacidadDesaprovechada;
+	if (a.getPrecioTotalPeriodo() != b.getPrecioTotalPeriodo())
+		return a.getPrecioTotalPeriodo() < b.getPrecioTotalPeriodo();
+	if (a.getHabitaciones().size() != b.getHabitaciones().size())
+		return a.getHabitaciones().size() < b.getHabitaciones().size();
+	return a.getCapacidadDesaprovechada() < b.getCapacidadDesaprovechada();
 }
 
 bool OptimizadorReservas::SonMismaCombinacion(const Propuesta& a, const Propuesta& b) const {
-	if (a.habitaciones.size() != b.habitaciones.size()) return false;
-	for (size_t i = 0; i < a.habitaciones.size(); ++i) {
+	if (a.getHabitaciones().size() != b.getHabitaciones().size()) return false;
+	for (size_t i = 0; i < a.getHabitaciones().size(); ++i) {
 		bool encontrado = false;
-		for (size_t j = 0; j < b.habitaciones.size(); ++j) {
-			if (a.habitaciones[i]->getNumero() == b.habitaciones[j]->getNumero()) {
+		for (size_t j = 0; j < b.getHabitaciones().size(); ++j) {
+			if (a.getHabitaciones()[i]->getNumero() == b.getHabitaciones()[j]->getNumero()) {
 				encontrado = true;
 				break;
 			}
@@ -263,19 +259,19 @@ Resultado OptimizadorReservas::GenerarOpciones(unsigned int personasTotales,
 
 	// Opción 1: mejor combinación global
 	Propuesta opcion1 = BuscarMejorCombinacionGlobal(personasTotales, checkIn, checkOut);
-	if (opcion1.habitaciones.empty()) return resultado;
-	resultado.opciones.push_back(opcion1);
+	if (opcion1.getHabitaciones().empty()) return resultado;
+	resultado.getOpciones().push_back(opcion1);
 
 	// Opciones 2 y 3: mejores del mismo piso, excluyendo la Opción 1
 	std::vector<Propuesta> porPiso = BuscarMejoresCombinacionesPorPiso(personasTotales, checkIn, checkOut);
 	for (const Propuesta& p : porPiso) {
-		if (resultado.opciones.size() >= 3) break;
+		if (resultado.getOpciones().size() >= 3) break;
 		if (SonMismaCombinacion(p, opcion1)) continue;
 		bool yaAgregada = false;
-		for (const Propuesta& existente : resultado.opciones) {
+		for (const Propuesta& existente : resultado.getOpciones()) {
 			if (SonMismaCombinacion(p, existente)) { yaAgregada = true; break; }
 		}
-		if (!yaAgregada) resultado.opciones.push_back(p);
+		if (!yaAgregada) resultado.getOpciones().push_back(p);
 	}
 
 	return resultado;
