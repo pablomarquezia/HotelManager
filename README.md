@@ -4,6 +4,18 @@
 
 HotelManager es una aplicación de escritorio para la gestión hotelera, desarrollada en C++14 con el framework wxWidgets 3.x. El sistema permite gestionar habitaciones, huéspedes, reservas, estadías y pagos, con una interfaz gráfica completa (WinHotel) y un simulador de tiempo para testing y demostración.
 
+## Credenciales de Prueba
+
+- **admin / admin123**: Administrador
+- **recepcion / rec123**: Recepcionista
+- **mantenimiento / mant123**: Mantenimiento
+
+## Distribución
+
+`packaging/build-package.sh` compila release y genera `dist/HotelManager-<VERSION>.tar.gz` con el binario, la documentación, `install.sh`, `uninstall.sh` y un lanzador portable.
+
+`install.sh` instala en `~/.local/share/HotelManager` sin sudo, crea el comando `~/.local/bin/hotelmanager` y guarda los archivos `.dat` en `~/.local/share/HotelManager/data`. `uninstall.sh` conserva los datos salvo que se use `--purge`. El binario no se versiona en GitHub: se publica como asset de release.
+  
 ## Arquitectura y Clases Principales
 
 ### 1. Habitación (Habitacion)
@@ -117,16 +129,7 @@ Archivos binarios para persistencia de datos:
 - **Build**: ZinjaI project (HotelManager.zpr) o g++ manual:
   `g++ -std=c++14 *.cpp `wx-config --cppflags --libs` -o HotelManager`
 - **Configuraciones**: Linux_Debug, Linux_Release, Win32_Debug, Win32_Release, MacOS_Debug, MacOS_Release.
-## Distribución
 
-`packaging/build-package.sh` compila release y genera `dist/HotelManager-<VERSION>.tar.gz` con el binario, la documentación, `install.sh`, `uninstall.sh` y un lanzador portable.
-
-`install.sh` instala en `~/.local/share/HotelManager` sin sudo, crea el comando `~/.local/bin/hotelmanager` y guarda los archivos `.dat` en `~/.local/share/HotelManager/data`. `uninstall.sh` conserva los datos salvo que se use `--purge`. El binario no se versiona en GitHub: se publica como asset de release.
-## Credenciales de Prueba
-
-- **admin / admin123**: Administrador
-- **recepcion / rec123**: Recepcionista
-- **mantenimiento / mant123**: Mantenimiento
 ## Licencia
 
 Proyecto académico - HotelManager - Trabajo Práctico Final de Programación Orientada a Objetos. Desarrollado con C++14, wxWidgets 3.2, ZinjaI.
