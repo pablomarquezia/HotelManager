@@ -32,6 +32,9 @@ hide_symbols=1
 cursor=623:14
 open=true
 [source]
+path=source/wxExcelManipulator.cpp
+cursor=0:0
+[source]
 path=source/Habitacion.cpp
 cursor=12:1
 open=true
@@ -109,6 +112,9 @@ open=true
 [header]
 path=include/WinExample.h
 cursor=-1:211
+[header]
+path=include/wxExcelManipulator.h
+cursor=0:0
 [header]
 path=include/wxfb_project.h
 readonly=1

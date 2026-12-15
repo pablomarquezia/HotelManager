@@ -44,6 +44,7 @@ FUENTES=(
 	source/WinHotel.cpp
 	source/WinPrincipal.cpp
 	source/wxfb_project.cpp
+	source/wxExcelManipulator.cpp
 )
 
 g++ -std=c++14 -O2 -Iinclude $(wx-config --cppflags) -Wno-unused-local-typedefs \

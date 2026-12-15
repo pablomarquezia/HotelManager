@@ -13,7 +13,6 @@ winPrincipal::winPrincipal( wxWindow* parent, wxWindowID id, const wxString& tit
 {
 	this->SetSizeHints( wxDefaultSize, wxDefaultSize );
 	this->SetBackgroundColour( wxSystemSettings::GetColour( wxSYS_COLOUR_BTNFACE ) );
-	this->Maximize();
 
 	m_menubar1 = new wxMenuBar( 0 );
 	menuArchivo = new wxMenu();
@@ -692,6 +691,9 @@ winPrincipal::winPrincipal( wxWindow* parent, wxWindowID id, const wxString& tit
 	btnEstComprobante = new wxButton( sbSizerEstReporte->GetStaticBox(), wxID_ANY, wxT("Generar comprobante TXT"), wxDefaultPosition, wxDefaultSize, 0 );
 	sbSizerEstReporte->Add( btnEstComprobante, 0, wxALL, 5 );
 
+	btnEstExportarClientes = new wxButton( sbSizerEstReporte->GetStaticBox(), wxID_ANY, wxT("Exportar clientes (XLS)"), wxDefaultPosition, wxDefaultSize, 0 );
+	sbSizerEstReporte->Add( btnEstExportarClientes, 0, wxALL, 5 );
+
 
 	sizerEstMain->Add( sbSizerEstReporte, 1, wxALL|wxEXPAND, 5 );
 
@@ -751,6 +753,7 @@ winPrincipal::winPrincipal( wxWindow* parent, wxWindowID id, const wxString& tit
 	btnSimPlay->Connect( wxEVT_COMMAND_BUTTON_CLICKED, wxCommandEventHandler( winPrincipal::OnSimPlay ), NULL, this );
 	btnSimPausa->Connect( wxEVT_COMMAND_BUTTON_CLICKED, wxCommandEventHandler( winPrincipal::OnSimPausa ), NULL, this );
 	btnEstComprobante->Connect( wxEVT_COMMAND_BUTTON_CLICKED, wxCommandEventHandler( winPrincipal::OnGenerarComprobante ), NULL, this );
+	btnEstExportarClientes->Connect( wxEVT_COMMAND_BUTTON_CLICKED, wxCommandEventHandler( winPrincipal::OnExportarClientesExcel ), NULL, this );
 }
 
 winPrincipal::~winPrincipal()
@@ -788,6 +791,7 @@ winPrincipal::~winPrincipal()
 	btnSimPlay->Disconnect( wxEVT_COMMAND_BUTTON_CLICKED, wxCommandEventHandler( winPrincipal::OnSimPlay ), NULL, this );
 	btnSimPausa->Disconnect( wxEVT_COMMAND_BUTTON_CLICKED, wxCommandEventHandler( winPrincipal::OnSimPausa ), NULL, this );
 	btnEstComprobante->Disconnect( wxEVT_COMMAND_BUTTON_CLICKED, wxCommandEventHandler( winPrincipal::OnGenerarComprobante ), NULL, this );
+	btnEstExportarClientes->Disconnect( wxEVT_COMMAND_BUTTON_CLICKED, wxCommandEventHandler( winPrincipal::OnExportarClientesExcel ), NULL, this );
 
 }
 

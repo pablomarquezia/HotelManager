@@ -111,6 +111,7 @@ private:
 	
 	void OnCalcularEstadisticas(wxCommandEvent& event) override;
 	void OnGenerarComprobante(wxCommandEvent& event) override;
+	void OnExportarClientesExcel(wxCommandEvent& event) override;
 
 	// --- Simulador de tiempo ---
 	void OnSimPlay(wxCommandEvent& event) override;

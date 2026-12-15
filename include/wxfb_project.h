@@ -157,6 +157,7 @@ class winPrincipal : public wxFrame
 		wxButton* btnSimPlay;
 		wxButton* btnSimPausa;
 		wxButton* btnEstComprobante;
+		wxButton* btnEstExportarClientes;
 
 		// Virtual event handlers, override them in your derived class
 		virtual void OnGuardar( wxCommandEvent& event ) { event.Skip(); }
@@ -193,6 +194,7 @@ class winPrincipal : public wxFrame
 		virtual void OnSimPlay( wxCommandEvent& event ) { event.Skip(); }
 		virtual void OnSimPausa( wxCommandEvent& event ) { event.Skip(); }
 		virtual void OnGenerarComprobante( wxCommandEvent& event ) { event.Skip(); }
+		virtual void OnExportarClientesExcel( wxCommandEvent& event ) { event.Skip(); }
 
 
 	public:

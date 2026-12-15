@@ -1,4 +1,5 @@
 #include "WinHotel.h"
+#include "wxExcelManipulator.h"
 #include "HabitacionSuite.h"
 #include "HabitacionCompartida.h"
 #include "OptimizadorReservas.h"
@@ -468,6 +469,7 @@ WinHotel::WinHotel(wxWindow* parent, Sesion& sesion) : winPrincipal(parent), m_s
 	ActualizarRelojSimulado();
 
 	AplicarPermisosDeSesion();
+	Maximize();
 }
 
 WinHotel::~WinHotel() {
@@ -2208,6 +2210,94 @@ void WinHotel::OnGenerarComprobante(wxCommandEvent& event) {
 
 	wxMessageBox("Comprobante generado en:\n" + dlg.GetPath(),
 	             "Comprobante", wxOK | wxICON_INFORMATION, this);
+}
+
+void WinHotel::OnExportarClientesExcel(wxCommandEvent& event) {
+	std::vector<GestorHotel::InfoHuespedGrid> clientes = m_gestor.ObtenerInfoHuespedesGrid();
+
+	wxFileDialog dlg(this, wxString::FromUTF8("Exportar clientes"), "", "clientes.csv",
+	                 "CSV (*.csv)|*.csv|Excel (*.xls)|*.xls",
+	                 wxFD_SAVE | wxFD_OVERWRITE_PROMPT);
+	if (dlg.ShowModal() != wxID_OK) return;
+
+	wxString ruta = dlg.GetPath();
+
+	// 1) Intentar con la clase pedida (wxExcelManipulator / OLE Excel).
+	//    Requiere Microsoft Excel en Windows.
+	wxExcelManipulator xls(wxT(""), false);
+	if (xls.IsOpen()) {
+		xls.SetValue(1, 1, wxString::FromUTF8("DNI"));
+		xls.SetValue(1, 2, wxString::FromUTF8("Apellido"));
+		xls.SetValue(1, 3, wxString::FromUTF8("Nombre"));
+		xls.SetValue(1, 4, wxString::FromUTF8("Correo electrónico"));
+		xls.SetValue(1, 5, wxString::FromUTF8("Cant. reservas"));
+		xls.SetValue(1, 6, wxString::FromUTF8("Cant. estadías"));
+
+		int fila = 2;
+		for (const auto& c : clientes) {
+			xls.SetValue(fila, 1, static_cast<int>(c.dni));
+			xls.SetValue(fila, 2, wxString::FromUTF8(c.apellido.c_str()));
+			xls.SetValue(fila, 3, wxString::FromUTF8(c.nombre.c_str()));
+			xls.SetValue(fila, 4, wxString::FromUTF8(c.correo.c_str()));
+			xls.SetValue(fila, 5, static_cast<int>(c.cantReservas));
+			xls.SetValue(fila, 6, static_cast<int>(c.cantEstadias));
+			++fila;
+		}
+
+		xls.SaveAs(ruta);
+		xls.Close();
+
+		wxMessageBox(
+			wxString::Format(wxString::FromUTF8("Se exportaron %zu cliente(s) a:\n%s"),
+			                 clientes.size(), ruta),
+			wxString::FromUTF8("Exportar clientes"),
+			wxOK | wxICON_INFORMATION, this);
+		return;
+	}
+
+	// 2) Fallback sin Excel: CSV (;) compatible con LibreOffice/Excel.
+	std::ofstream out(ruta.ToStdString().c_str(), std::ios::binary);
+	if (!out) {
+		wxMessageBox(wxString::FromUTF8("No se pudo crear el archivo."),
+		             wxString::FromUTF8("Exportar clientes"), wxOK | wxICON_ERROR, this);
+		return;
+	}
+
+	auto csv = [](const std::string& s) {
+		std::string r;
+		r.reserve(s.size() + 2);
+		r.push_back('"');
+		for (char ch : s) {
+			if (ch == '"') r += "\"\"";
+			else r.push_back(ch);
+		}
+		r.push_back('"');
+		return r;
+	};
+
+	// BOM UTF-8 para acentos en Excel.
+	out << "\xEF\xBB\xBF";
+	out << "DNI;Apellido;Nombre;Correo electronico;Cant. reservas;Cant. estadias\n";
+	for (const auto& c : clientes) {
+		out << c.dni << ';'
+		    << csv(c.apellido) << ';'
+		    << csv(c.nombre) << ';'
+		    << csv(c.correo) << ';'
+		    << c.cantReservas << ';'
+		    << c.cantEstadias << "\n";
+	}
+	out.close();
+	if (!out) {
+		wxMessageBox(wxString::FromUTF8("Ocurrió un error al escribir el archivo."),
+		             wxString::FromUTF8("Exportar clientes"), wxOK | wxICON_ERROR, this);
+		return;
+	}
+
+	wxMessageBox(
+		wxString::Format(wxString::FromUTF8("Se exportaron %zu cliente(s) a:\n%s\n\n(Generado sin Excel, en formato CSV compatible.)"),
+		                 clientes.size(), ruta),
+		wxString::FromUTF8("Exportar clientes"),
+		wxOK | wxICON_INFORMATION, this);
 }
 
 // ==================== Implementación de WinHotel::DialogOpciones ====================
