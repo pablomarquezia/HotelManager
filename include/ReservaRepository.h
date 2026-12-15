@@ -5,10 +5,24 @@
 #include <vector>
 #include <string>
 
-struct ReservaMeta {
-	unsigned int id = 0;
-	float precioNoche = 0.0f;
-	bool tarifaPorPersona = false;
+class ReservaMeta {
+private:
+	unsigned int m_id = 0;
+	float m_precioNoche = 0.0f;
+	bool m_tarifaPorPersona = false;
+
+public:
+	ReservaMeta() = default;
+	ReservaMeta(unsigned int id, float precioNoche, bool tarifaPorPersona)
+		: m_id(id), m_precioNoche(precioNoche), m_tarifaPorPersona(tarifaPorPersona) {}
+
+	unsigned int getId() const { return m_id; }
+	float getPrecioNoche() const { return m_precioNoche; }
+	bool getTarifaPorPersona() const { return m_tarifaPorPersona; }
+
+	void setId(unsigned int id) { m_id = id; }
+	void setPrecioNoche(float precioNoche) { m_precioNoche = precioNoche; }
+	void setTarifaPorPersona(bool tarifaPorPersona) { m_tarifaPorPersona = tarifaPorPersona; }
 };
 
 class ReservaRepository {

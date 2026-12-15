@@ -23,16 +23,21 @@ mkdir -p "$STAGE/bin" "$STAGE/doc" "$STAGE/lib"
 FUENTES=(
 	source/Application.cpp
 	source/Estadia.cpp
+	source/EstadiaRepository.cpp
 	source/Fecha.cpp
 	source/FechaHora.cpp
 	source/GestorHotel.cpp
 	source/Habitacion.cpp
 	source/HabitacionCompartida.cpp
+	source/HabitacionRepository.cpp
 	source/HabitacionSuite.cpp
 	source/Huesped.cpp
+	source/HuespedRepository.cpp
 	source/OptimizadorReservas.cpp
 	source/Pago.cpp
+	source/PagoRepository.cpp
 	source/Reserva.cpp
+	source/ReservaRepository.cpp
 	source/Sesion.cpp
 	source/Simulador.cpp
 	source/WinExample.cpp

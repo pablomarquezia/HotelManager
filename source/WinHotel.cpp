@@ -1360,9 +1360,14 @@ void WinHotel::ActualizarOpcionesDni(const wxString& textoOriginal, bool abrir) 
 		}
 	}
 
+	// Abrir sugerencias sin interrumpir la escritura: en wxGTK Popup() puede
+	// mover el foco al desplegable, así que devolvemos foco y caret al combo.
 	if (abrir && !coincidenciaExacta && opciones.GetCount() > 0 &&
 	    FindFocus() == m_txtResDni) {
 		m_txtResDni->Popup();
+		m_txtResDni->SetFocus();
+		m_txtResDni->ChangeValue(textoOriginal);
+		m_txtResDni->SetInsertionPoint(posicion);
 	}
 }
 

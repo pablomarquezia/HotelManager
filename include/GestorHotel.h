@@ -222,6 +222,14 @@ private:
 	unsigned int HabitacionOcupacionMaximaPorNoche(unsigned int numero) const;
 	bool HabitacionTieneReservasSolapadas(unsigned int numero) const;
 
+	// Persistencia (política mínima: guardar al mutar con éxito; best effort).
+	void GuardarHabitaciones();
+	void GuardarHuespedes();
+	void GuardarReservas();
+	void GuardarEstadias();
+	void GuardarPagos();
+	void GuardarTodo();
+
 	// Repositories: encapsulan toda la persistencia de .dat
 	HabitacionRepository m_habitacionRepo;
 	HuespedRepository m_huespedRepo;

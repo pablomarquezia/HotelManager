@@ -124,6 +124,7 @@ ResultadoOperacion GestorHotel::AgregarHabitacion(Habitacion* h) {
 	}
 	
 	m_habitaciones.push_back(h);
+	GuardarHabitaciones();
 	return ResultadoOperacion::Correcto;
 }
 
@@ -138,7 +139,7 @@ ResultadoOperacion GestorHotel::AgregarHuesped(const Huesped& h) {
 	}
 
 	m_huespedes.push_back(h);
-	m_huespedRepo.Guardar(m_huespedes, "huespedes.dat");
+	GuardarHuespedes();
 	return ResultadoOperacion::Correcto;
 }
 
@@ -151,8 +152,8 @@ ResultadoOperacion GestorHotel::AgregarReserva(const Reserva& r) {
 	Reserva nueva = r;
 	AsignarIdYPrecio(nueva);
 	m_reservas.push_back(nueva);
-	m_reservaRepo.GuardarReservas(m_reservas, "reservas.dat");
 	RelinkearReservas();
+	GuardarReservas();
 	return ResultadoOperacion::Correcto;
 }
 
@@ -288,6 +289,7 @@ ResultadoOperacion GestorHotel::ModificarHabitacion(unsigned int numero, Habitac
 			delete m_habitaciones[i];
 			m_habitaciones[i] = nueva;
 			RelinkearReservas();
+			GuardarHabitaciones();
 			return ResultadoOperacion::Correcto;
 		}
 	}
@@ -304,6 +306,7 @@ ResultadoOperacion GestorHotel::EliminarHabitacion(unsigned int numero) {
 		if (m_habitaciones[i]->getNumero() == numero) {
 			delete m_habitaciones[i];
 			m_habitaciones.erase(m_habitaciones.begin() + i);
+			GuardarHabitaciones();
 			return ResultadoOperacion::Correcto;
 		}
 	}
@@ -527,6 +530,7 @@ ResultadoOperacion GestorHotel::ModificarHuesped(unsigned int dni, const Huesped
 	for (Huesped& h : m_huespedes) {
 		if (h.getDni() == dni) {
 			h = datos;
+			GuardarHuespedes();
 			return ResultadoOperacion::Correcto;
 		}
 	}
@@ -549,6 +553,7 @@ ResultadoOperacion GestorHotel::EliminarHuesped(unsigned int dni) {
 	for (size_t i = 0; i < m_huespedes.size(); ++i) {
 		if (m_huespedes[i].getDni() == dni) {
 			m_huespedes.erase(m_huespedes.begin() + i);
+			GuardarHuespedes();
 			return ResultadoOperacion::Correcto;
 		}
 	}
@@ -595,6 +600,7 @@ ResultadoOperacion GestorHotel::EliminarReserva(size_t indice) {
 	}
 
 	m_reservas.erase(m_reservas.begin() + indice);
+	GuardarReservas();
 	return ResultadoOperacion::Correcto;
 }
 
@@ -610,6 +616,7 @@ ResultadoOperacion GestorHotel::EliminarReservaNoShow(unsigned int idReserva) {
 		// Se elimina la reserva, pero se conservan los pagos registrados:
 		// el cliente pierde el dinero abonado y la habitacion queda libre.
 		m_reservas.erase(m_reservas.begin() + i);
+		GuardarReservas();
 		return ResultadoOperacion::Correcto;
 	}
 
@@ -699,6 +706,9 @@ ResultadoOperacion GestorHotel::RegistrarCheckIn(unsigned int idReserva,
 		estadia.agregarDni(dni);
 	}
 	m_estadias.push_back(estadia);
+	GuardarHuespedes();
+	GuardarPagos();
+	GuardarEstadias();
 	return ResultadoOperacion::Correcto;
 }
 
@@ -773,6 +783,8 @@ ResultadoOperacion GestorHotel::RegistrarCheckOut(unsigned int idReserva,
 		e->setFechaCheckOut(fecha);
 		e->setEstado(EstadoEstadia::Finalizada);
 		e->setUsuarioCheckOut(usuario);
+		GuardarEstadias();
+		GuardarPagos();
 		return ResultadoOperacion::Correcto;
 	}
 
@@ -809,6 +821,7 @@ ResultadoOperacion GestorHotel::RegistrarCheckOut(unsigned int idReserva,
 	nueva.setUsuarioCheckOut(usuario);
 	nueva.setObservaciones("Check-out sin check-in previo");
 	m_estadias.push_back(nueva);
+	GuardarEstadias();
 	return ResultadoOperacion::Correcto;
 }
 
@@ -846,6 +859,7 @@ ResultadoOperacion GestorHotel::RegistrarPago(unsigned int idReserva, float mont
 	Pago p(idReserva, fecha, montoAbs, metodo, tipo, usuario, observaciones);
 	p.setId(m_siguiente_id_pago++);
 	m_pagos.push_back(p);
+	GuardarPagos();
 	return ResultadoOperacion::Correcto;
 }
 
@@ -891,6 +905,7 @@ ResultadoOperacion GestorHotel::ModificarReserva(size_t indice, const Fecha& nue
 
 	m_reservas[indice].setFechaSalida(nuevaSalida);
 	m_reservas[indice].setCantidadHuespedes(nuevaCantidadHuespedes);
+	GuardarReservas();
 	return ResultadoOperacion::Correcto;
 }
 
@@ -1012,6 +1027,7 @@ ResultadoOperacion GestorHotel::ExtenderCheckIn(unsigned int idReserva, unsigned
 	r->setEsLateCheckin(true);
 	r->setPrecioLateCheckin(precioLate);
 	r->setFechaVencimientoValida(nuevoVencimiento);
+	GuardarReservas();
 
 	return ResultadoOperacion::Correcto;
 }
@@ -1056,13 +1072,37 @@ std::vector<size_t> GestorHotel::ReservasListasParaCheckIn(const FechaHora& ahor
 	return indices;
 }
 
-void GestorHotel::GuardarEnArchivo() {
+void GestorHotel::GuardarHabitaciones() {
 	m_habitacionRepo.Guardar(m_habitaciones, "habitaciones.dat");
+}
+
+void GestorHotel::GuardarHuespedes() {
 	m_huespedRepo.Guardar(m_huespedes, "huespedes.dat");
+}
+
+void GestorHotel::GuardarReservas() {
 	m_reservaRepo.GuardarReservas(m_reservas, "reservas.dat");
 	m_reservaRepo.GuardarMeta(m_reservas, "reservas_meta.dat");
+}
+
+void GestorHotel::GuardarEstadias() {
 	m_estadiaRepo.Guardar(m_estadias, "estadias.dat");
+}
+
+void GestorHotel::GuardarPagos() {
 	m_pagoRepo.Guardar(m_pagos, "pagos.dat");
+}
+
+void GestorHotel::GuardarTodo() {
+	GuardarHabitaciones();
+	GuardarHuespedes();
+	GuardarReservas();
+	GuardarEstadias();
+	GuardarPagos();
+}
+
+void GestorHotel::GuardarEnArchivo() {
+	GuardarTodo();
 }
 
 void GestorHotel::CargarDesdeArchivo() {
@@ -1087,7 +1127,7 @@ void GestorHotel::CargarDesdeArchivo() {
 	unsigned int maxId = 0;
 	for (size_t i = 0; i < m_reservas.size(); ++i) {
 		Reserva& r = m_reservas[i];
-		unsigned int id = (i < metas.size()) ? metas[i].id : 0;
+		unsigned int id = (i < metas.size()) ? metas[i].getId() : 0;
 		if (id == 0 || idsUsados.find(id) != idsUsados.end()) {
 			id = maxId + 1;
 		}
@@ -1095,8 +1135,8 @@ void GestorHotel::CargarDesdeArchivo() {
 		maxId = std::max(maxId, id);
 		r.setIdReserva(id);
 
-		if (i < metas.size() && metas[i].precioNoche > 0.0f) {
-			r.setPrecioSnapshot(metas[i].precioNoche, metas[i].tarifaPorPersona);
+		if (i < metas.size() && metas[i].getPrecioNoche() > 0.0f) {
+			r.setPrecioSnapshot(metas[i].getPrecioNoche(), metas[i].getTarifaPorPersona());
 		} else {
 			Habitacion* h = BuscarHabitacion(r.getNumeroHabitacion());
 			if (h != nullptr) {

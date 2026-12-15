@@ -112,9 +112,9 @@ bool ReservaRepository::CargarMeta(std::vector<ReservaMeta>& meta, const std::st
 			meta.clear();
 			return false;
 		}
-		m.id = id;
-		m.precioNoche = precioNoche;
-		m.tarifaPorPersona = (porPersona != 0);
+		m.setId(id);
+		m.setPrecioNoche(precioNoche);
+		m.setTarifaPorPersona(porPersona != 0);
 		meta.push_back(m);
 	}
 
