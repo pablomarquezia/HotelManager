@@ -1503,8 +1503,8 @@ void WinHotel::OnModificarReserva(wxCommandEvent& event) {
 	int seleccion = m_choiceResHabitacion->GetSelection();
 	if (seleccion < 0 || seleccion >= static_cast<int>(m_comboHabitaciones.size()) ||
 	    m_comboHabitaciones[seleccion] != r.getNumeroHabitacion()) {
-		wxMessageBox("La habitación no se puede cambiar desde Modificar.\n"
-		             "Cree una reserva nueva si necesita otra habitación.",
+		wxMessageBox(wxString::FromUTF8("La habitación no se puede cambiar desde Modificar.\n"
+		             "Cree una reserva nueva si necesita otra habitación."),
 		             "Modificar reserva", wxOK | wxICON_WARNING, this);
 		return;
 	}
@@ -1526,7 +1526,7 @@ void WinHotel::OnModificarReserva(wxCommandEvent& event) {
 	Fecha nuevaSalida = FechaDeCtrl(m_dateResCheckOut);
 	int cant = m_spinResCantidad->GetValue();
 	if (cant <= 0) {
-		wxMessageBox("La cantidad de huéspedes debe ser mayor a cero.",
+		wxMessageBox(wxString::FromUTF8("La cantidad de huéspedes debe ser mayor a cero."),
 		             "Modificar reserva", wxOK | wxICON_WARNING, this);
 		return;
 	}
@@ -1551,12 +1551,12 @@ void WinHotel::OnModificarReserva(wxCommandEvent& event) {
 		break;
 	}
 	case ResultadoOperacion::DatosInvalidos:
-		wxMessageBox("No se pudo modificar la reserva. Verifique la cantidad de "
-		             "huéspedes y la disponibilidad para las nuevas fechas.",
+		wxMessageBox(wxString::FromUTF8("No se pudo modificar la reserva. Verifique la cantidad de "
+		             "huéspedes y la disponibilidad para las nuevas fechas."),
 		             "Modificar reserva", wxOK | wxICON_WARNING, this);
 		break;
 	case ResultadoOperacion::NoExiste:
-		wxMessageBox("No se encontró la reserva o la habitación.", "Modificar reserva",
+		wxMessageBox(wxString::FromUTF8("No se encontró la reserva o la habitación."), "Modificar reserva",
 		             wxOK | wxICON_WARNING, this);
 		break;
 	default:
@@ -2249,7 +2249,7 @@ void WinHotel::OnExportarClientesExcel(wxCommandEvent& event) {
 
 		wxMessageBox(
 			wxString::Format(wxString::FromUTF8("Se exportaron %zu cliente(s) a:\n%s"),
-			                 clientes.size(), ruta),
+			                 clientes.size(), ruta.c_str()),
 			wxString::FromUTF8("Exportar clientes"),
 			wxOK | wxICON_INFORMATION, this);
 		return;
@@ -2295,7 +2295,7 @@ void WinHotel::OnExportarClientesExcel(wxCommandEvent& event) {
 
 	wxMessageBox(
 		wxString::Format(wxString::FromUTF8("Se exportaron %zu cliente(s) a:\n%s\n\n(Generado sin Excel, en formato CSV compatible.)"),
-		                 clientes.size(), ruta),
+		                 clientes.size(), ruta.c_str()),
 		wxString::FromUTF8("Exportar clientes"),
 		wxOK | wxICON_INFORMATION, this);
 }
@@ -2629,6 +2629,8 @@ WinHotel::DialogVencimientoReserva::DialogVencimientoReserva(wxWindow* parent, c
 	sizer->Add(new wxStaticText(this, wxID_ANY, wxT("Precio late check-in: $")),
 		0, wxALL, 5);
 	m_txtPrecioLate = new wxTextCtrl(this, wxID_ANY, wxT("0.00"));
+	m_precioLate = reserva.getPrecioNoche() * 0.10f;
+	m_txtPrecioLate->SetValue(wxString::Format(wxT("%.2f"), m_precioLate));
 	m_txtPrecioLate->Hide();
 	sizer->Add(m_txtPrecioLate, 0, wxALL, 5);
 
@@ -2647,14 +2649,6 @@ WinHotel::DialogVencimientoReserva::DialogVencimientoReserva(wxWindow* parent, c
 					  [this](wxCommandEvent&) {
 						  m_esLateCheckin = true;
 						  m_nuevaHoraLimite = (m_choiceLate->GetSelection() == 0) ? 15 : 16;
-	// Calcular 10% de recargo por check-in tardio
-if (m_seleccionada >= 0 && static_cast<size_t>(m_seleccionada) < m_optimizadorOpciones.getOpciones().size()):
-    const Propuesta& prop = m_optimizadorOpciones.getOpciones()[m_seleccionada]
-    float precioNoche = prop.getPrecioTotalPeriodo() / static_cast<float>(prop.getNoches())
-    m_precioLate = precioNoche * 0.10f
-    wxString precioStr = wxString::Format(wxT("%.2f"), m_precioLate)
-    m_txtPrecioLate->SetValue(precioStr)
-    m_txtPrecioLate->Show()
 						  wxString precioStr = m_txtPrecioLate->GetValue();
 						  double precioDbl = 0.0;
 						  precioStr.ToDouble(&precioDbl);
@@ -2707,7 +2701,7 @@ void WinHotel::MostrarDialogoEstadiaVencida(size_t indiceReserva) {
 		} else {
 			wxString errStr;
 			switch (resultado) {
-				case ResultadoOperacion::DatosInvalidos: errStr = "Datos inválidos"; break;
+				case ResultadoOperacion::DatosInvalidos: errStr = wxString::FromUTF8("Datos inválidos"); break;
 				case ResultadoOperacion::NoExiste: errStr = "No existe"; break;
 				case ResultadoOperacion::YaExiste: errStr = "Ya existe"; break;
 				case ResultadoOperacion::TieneReservas: errStr = "Tiene reservas"; break;
