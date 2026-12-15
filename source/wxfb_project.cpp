@@ -13,6 +13,7 @@ winPrincipal::winPrincipal( wxWindow* parent, wxWindowID id, const wxString& tit
 {
 	this->SetSizeHints( wxDefaultSize, wxDefaultSize );
 	this->SetBackgroundColour( wxSystemSettings::GetColour( wxSYS_COLOUR_BTNFACE ) );
+	this->Maximize();
 
 	m_menubar1 = new wxMenuBar( 0 );
 	menuArchivo = new wxMenu();
