@@ -129,4 +129,4 @@ Archivos binarios para persistencia de datos:
 - **mantenimiento / mant123**: Mantenimiento
 ## Licencia
 
-Proyecto académico - HotelManager - Trabajo Práctico Programación Avanzada. Desarrollado con C++14, wxWidgets 3.2, ZinjaI.
+Proyecto académico - HotelManager - Trabajo Práctico Final de Programación Orientada a Objetos. Desarrollado con C++14, wxWidgets 3.2, ZinjaI.
