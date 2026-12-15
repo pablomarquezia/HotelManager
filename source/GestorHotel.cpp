@@ -933,7 +933,7 @@ std::vector<unsigned int> GestorHotel::ReservasParaAvisoVencimiento(const FechaH
 	std::vector<unsigned int> ids;
 	for (const Reserva& r : m_reservas) {
 		if (r.getFechaInicio() != ahora.getFecha()) continue;
-		if (ahora.getHora() < 10 || ahora.getHora() >= 15) continue;
+		if (ahora.getHora() < 12 || ahora.getHora() >= 15) continue;
 		if (BuscarEstadiaPorReserva(r.getIdReserva()) != nullptr) continue;
 		ids.push_back(r.getIdReserva());
 	}
@@ -1020,6 +1020,13 @@ ResultadoOperacion GestorHotel::ExtenderCheckIn(unsigned int idReserva, unsigned
 		return ResultadoOperacion::DatosInvalidos;
 	}
 
+	// Calcular precio late check-in: 10% del precio de la noche si no se especifico otro valor
+	if (precioLate <= 0.0f) {
+		float precioNoche = r->getPrecioNoche();
+		if (precioNoche > 0.0f) {
+			precioLate = precioNoche * 0.10f; // 10% de recargo por check-in tardio
+		}
+	}
 	// Extender fecha de vencimiento al mismo d�a con la nueva hora l�mite
 	FechaHora nuevoVencimiento(r->getFechaInicio().getDia(), r->getFechaInicio().getMes(),
 							   r->getFechaInicio().getAnio(), nuevaHoraLimite, 0);

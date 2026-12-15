@@ -1650,7 +1650,7 @@ void WinHotel::OnCheckInReserva(wxCommandEvent& event) {
 	if (estado == EstadoReserva::Tardia) {
 		if (wxMessageBox(
 		        wxString::FromUTF8(
-		            "La reserva está TARDÍA (pasadas las 10:00 del día de check-in).\n"
+		            "La reserva está TARDÍA (pasadas las 12:00 del día de check-in).\n"
 		            "¿Desea continuar con el check-in?"),
 		        wxString::FromUTF8("Check In Tardío"),
 		        wxYES_NO | wxICON_WARNING, this) != wxYES) {
@@ -2647,6 +2647,14 @@ WinHotel::DialogVencimientoReserva::DialogVencimientoReserva(wxWindow* parent, c
 					  [this](wxCommandEvent&) {
 						  m_esLateCheckin = true;
 						  m_nuevaHoraLimite = (m_choiceLate->GetSelection() == 0) ? 15 : 16;
+	// Calcular 10% de recargo por check-in tardio
+if (m_seleccionada >= 0 && static_cast<size_t>(m_seleccionada) < m_optimizadorOpciones.getOpciones().size()):
+    const Propuesta& prop = m_optimizadorOpciones.getOpciones()[m_seleccionada]
+    float precioNoche = prop.getPrecioTotalPeriodo() / static_cast<float>(prop.getNoches())
+    m_precioLate = precioNoche * 0.10f
+    wxString precioStr = wxString::Format(wxT("%.2f"), m_precioLate)
+    m_txtPrecioLate->SetValue(precioStr)
+    m_txtPrecioLate->Show()
 						  wxString precioStr = m_txtPrecioLate->GetValue();
 						  double precioDbl = 0.0;
 						  precioStr.ToDouble(&precioDbl);
