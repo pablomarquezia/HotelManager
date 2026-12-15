@@ -138,6 +138,7 @@ ResultadoOperacion GestorHotel::AgregarHuesped(const Huesped& h) {
 	}
 
 	m_huespedes.push_back(h);
+	m_huespedRepo.Guardar(m_huespedes, "huespedes.dat");
 	return ResultadoOperacion::Correcto;
 }
 
@@ -150,6 +151,7 @@ ResultadoOperacion GestorHotel::AgregarReserva(const Reserva& r) {
 	Reserva nueva = r;
 	AsignarIdYPrecio(nueva);
 	m_reservas.push_back(nueva);
+	m_reservaRepo.GuardarReservas(m_reservas, "reservas.dat");
 	RelinkearReservas();
 	return ResultadoOperacion::Correcto;
 }
