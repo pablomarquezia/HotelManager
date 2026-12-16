@@ -1,130 +1,64 @@
-USO DE HERRAMIENTAS DE INTELIGENCIA ARTIFICIAL
-===============================================
+USO DE HERRAMIENTAS DE INTELIGENCIA ARTIFICIAL (TPF)
+=====================================================
 
-HERRAMIENTAS UTILIZADAS
------------------------
-- Kilo Code (asistente de codificación basado en LLM): trabajo inicial sobre
-  checkout, pagos, vencimientos y check-in temprano/tardío (diciembre 2026).
-- OpenCode / modelo Big Pickle: correcciones de estabilidad, codificación,
-  pagos/extras, documentación y ajustes de UI/persistencia (14-16 de diciembre
-  de 2026).
-- Cline (asistente de codificación con LLM): refactor de estructura/repositorios,
-  ajustes de GUI y correcciones varias visibles en el historial git (diciembre
-  2026).
+1) Herramientas utilizadas
+- Kilo Code (asistente LLM de codificación): apoyo en implementación inicial de reglas de negocio (diciembre 2026).
+- OpenCode / modelo Big Pickle: correcciones, ajustes de UI/persistencia, exportación y documentación (14-16 de diciembre de 2026).
+- Cline (asistente LLM de codificación): refactor/ajustes y correcciones varias registradas en el historial git (diciembre 2026).
 
-El código resultante fue revisado, compilado y probado en build debug.
+El código generado/modificado con IA fue revisado, compilado y probado por el grupo.
 
-PARTES DEL PROYECTO DONDE SE USÓ IA
------------------------------------
+2) Partes del proyecto donde se usó IA
+- Reglas de negocio de reservas/estadías:
+  - Check-in con FechaHora y registro de huéspedes hospedados.
+  - Check-in tardío/temprano y cálculo de cargos por noches extra.
+  - Vencimiento: estado "Tardía" desde 10:00 y baja automática por no-show a 15:00 (conservando pagos).
+  - Check-out con validaciones de saldo/fechas y actualización de estadía.
+  Archivos principales: GestorHotel.h/.cpp, Reserva.h/.cpp, Estadia.h, WinHotel.cpp.
 
-1. IMPLEMENTACIÓN DE REGLAS DE NEGOCIO: CHECK-IN TEMPRANO Y CHECK-OUT TARDÍO
-   Archivos: GestorHotel.h, GestorHotel.cpp, WinHotel.cpp
-   - RegistrarCheckIn pasó de Fecha a FechaHora; luego incorporó el vector de
-     huéspedes reales.
-   - Cálculo de cargos por noches extra con CalcularCargosExtraPendientes().
-   - Diálogo de pagos con desglose: total base, cargos extra y saldo pendiente.
-   - Ajuste final: los cargos extra quedan pendientes; no se registran como pago
-     automáticamente y se cobran desde "Pagar".
+- Pagos y saldo:
+  - Saldo pendiente considerando cargos extra.
+  - Validación de pago contra saldo vigente.
+  - Ajuste para que cargos extra queden pendientes (no se registran automáticamente como pago).
+  Archivos: GestorHotel.h/.cpp, WinHotel.cpp.
 
-2. ESTADO "TARDÍA" Y VENCIMIENTO AUTOMÁTICO
-   Archivos: Reserva.h, Reserva.cpp, GestorHotel.h, GestorHotel.cpp, WinHotel.cpp
-   - EstadoReserva::Tardia desde las 10:00 del día de check-in.
-   - Aviso de vencimiento desde las 10:00, una sola vez por reserva, dentro de la
-     ventana 10:00-14:59.
-   - Baja automática a las 15:00 mediante EliminarReservaNoShow(), conservando
-     los pagos y liberando la habitación.
-   - Reservas finalizadas sin check-in: opción "Dar de baja"/"Mantener".
-   - La documentación anterior era inconsistente; la implementación vigente y
-     esta documentación usan 10:00 como hora de aviso.
+- Persistencia y estructura:
+  - Guardado automático al crear/modificar/eliminar habitaciones, huéspedes y reservas, y en operaciones que mutan estado (check-in/out, pagos, no-show).
+  - Guardado conjunto de reservas.dat y reservas_meta.dat.
+  - Encapsulamiento (ReservaMeta como class) y soporte de repositorios en build.
+  Archivos: GestorHotel.h/.cpp, ReservaRepository.h/.cpp, packaging/build-package.sh, HotelManager.zpr.
 
-3. CHECK-IN COMPLETO Y PESTAÑA "CLIENTES"
-   Archivos: WinHotel.cpp, GestorHotel.cpp, Estadia.h, wxfb_project.fbp
-   - Check-in con una fila por persona hospedada: DNI, nombre, apellido y correo.
-   - RegistrarCheckIn valida cantidad exacta y DNIs únicos, crea/actualiza clientes
-     y guarda dnisHuespedes en la estadía.
-   - Pestaña "Clientes" con conteos de reservas y estadías; bloqueo de baja si
-     hay estadías asociadas.
-   - DNI de reserva con wxComboBox editable y autocompletado.
+- UI (wxWidgets/wxFormBuilder):
+  - Pestaña/flujo de clientes, autocompletado de DNI y mensajes.
+  - Botón "Exportar clientes (XLS)" en Estadísticas.
+  - Exportación usando wxExcelManipulator (OLE/Excel) con fallback CSV (;) UTF-8 BOM cuando no hay Excel.
+  - Ventana maximizada al inicio y deshabilitación de exportación para rol Mantenimiento.
+  - Splash de login sin dependencia de ruta relativa al CWD (imagen embebida).
+  Archivos: WinHotel.h/.cpp, wxfb_project.fbp, wxfb_project.h/.cpp, wxExcelManipulator.h/.cpp.
 
-4. CORRECCIONES DE ESTABILIDAD Y CODIFICACIÓN (OpenCode / Big Pickle)
-   Archivos: WinHotel.cpp
-   - Varios wxString::Format pasaban objetos o temporales wxString a "%s" en un
-     build wxWidgets Unicode. Eso corrompía el stack y terminaba en
-     wxFormatString::AsWChar(). Se corrigió usando `.c_str()` o
-     `wxString::FromUTF8()` según el caso.
-   - Popup de check-in tardío: texto y título convertidos con wxString::FromUTF8
-     para que se lean correctamente acentos y signos de interrogación.
-   - wxTimer con owner `this`: el destructor ahora solo llama a Stop() para evitar
-     un doble delete cuando wxWindow destruye el temporizador.
+- Correcciones técnicas:
+  - Fix de segfault por uso incorrecto de wxString::Format ("%s" con wxString/temporales) en build Unicode.
+  - Corrección de doble delete de wxTimer (owner this: solo Stop()).
+  - Correcciones de codificación de textos en popups.
+  Archivos: WinHotel.cpp, Application.cpp.
 
-5. PAGOS, SALDO Y NOCES EXTRA (OpenCode / Big Pickle)
-   Archivos: GestorHotel.h, GestorHotel.cpp, WinHotel.cpp
-   - Nueva sobrecarga SaldoPendienteReserva(id, ahora) que incluye cargos extra.
-   - RegistrarPago recibe FechaHora y valida contra ese saldo ampliado, permitiendo
-     pagar montos mayores al total base original.
-   - CalcularCargosExtraPendientes usa la fecha real de salida cuando la estadía
-     ya finalizó, para que el pendiente no siga creciendo al avanzar el simulador.
-   - CalcularResumen y el comprobante incluyen el saldo pendiente con extras y los
-     pagos retenidos de reservas dadas de baja por no-show.
+3) Interacciones con IA (registro resumido)
+- Se usó IA mediante pedidos de tarea (prompts) con objetivos concretos: corregir bugs, implementar reglas, ajustar UI y actualizar documentación.
+- Ejemplos de pedidos registrados:
+  - "Corregir segfault UTF-8/wxString::Format y doble delete del timer".
+  - "Implementar/ajustar persistencia automática al crear/modificar/eliminar objetos".
+  - "Agregar exportación de clientes desde Estadísticas usando wxExcelManipulator".
+  - "Hacer fallback cuando no hay Excel" y "deshabilitar botón para mantenimiento".
+  - "Quitar carga de splash por ruta relativa al CWD".
+- Decisiones de diseño y validación final (reglas de negocio, aceptación de cambios) fueron humanas.
+- Evidencia complementaria: historial de commits del repositorio y esta documentación.
 
-CORRECCIONES Y MEJORAS VARIAS
-----------------------------
-- Check-out usa la hora efectiva (ObtenerHoraActualEfectiva().fecha), incluso con
-  el simulador pausado.
-- "Modificar" reutiliza el formulario de reservas: solo salida y cantidad de
-  huéspedes; habitación, DNI y entrada bloqueados.
-- El simulador pausado conserva la hora simulada después del primer Play.
-- Persistencia: estadias.dat versión 2 con DNIs (compatible con versión 1); IDs
-  de reserva no reutilizados si hay estadías o pagos asociados.
-- Compilación verificada con g++ -std=c++14 y wx-config.
+4) Verificación humana
+- Compilación verificada (g++ -std=c++14, wxWidgets 3.2).
+- Smoke GUI en Linux (arranque de la app).
+- Prueba de lógica de pagos/extras: base 4000, pago 4000, +2 noches extra => pendiente 4000, pago extra => pendiente 0.
+- Prueba de persistencia: crear/modificar/eliminar habitación, huésped y reserva; recarga desde .dat y verificación de estado.
 
-6. PERSISTENCIA, EXPORTACIÓN Y AJUSTES DE UI (OpenCode / Big Pickle)
-   Archivos: GestorHotel.h, GestorHotel.cpp, WinHotel.h, WinHotel.cpp,
-   ReservaRepository.h/.cpp, packaging/build-package.sh, wxfb_project.fbp,
-   include/wxExcelManipulator.h, source/wxExcelManipulator.cpp
-   - Persistencia automática al crear/modificar/eliminar habitaciones, huéspedes
-     y reservas; y al mutar estado en check-in/check-out, pagos y bajas por
-     no-show. GuardarReservas() persiste reservas.dat y reservas_meta.dat.
-   - ReservaMeta convertida a class (encapsulamiento).
-   - Exportación de clientes desde Estadísticas: botón "Exportar clientes (XLS)".
-     Se usa wxExcelManipulator (OLE/Excel) y, si no hay Excel, fallback CSV (;,
-     UTF-8 con BOM) para generar el archivo igual en Linux.
-   - UI/permisos: ventana maximizada al inicio; exportación deshabilitada para rol
-     Mantenimiento.
-   - Login: se eliminó la carga del splash por ruta relativa al CWD; se usa la
-     imagen embebida (splash.h).
-
-INTERACCIONES DOCUMENTADAS
---------------------------
-- Plan inicial de la iteración anterior:
-  .local/share/kilo/plans/1796830487452-checkout-pago-y-extencion.md
-- Decisiones de diseño históricas (D1-D5): firma con FechaHora, recargo de
-  early check-in, cargo de late check-out y reutilización de TipoPago::Saldo.
-- Sesiones OpenCode (diciembre 2026): pedidos de corrección de segfault UTF-8,
-  guardado automático, exportación de clientes, ajuste de splash/CWD y permisos
-  de UI; las respuestas incluyeron cambios de código y verificación por compilación.
-- La documentación técnica vigente se encuentra en `docs/modelo_objetos.md`.
-
-CÓDIGO GENERADO POR IA VS CÓDIGO BASE EXISTENTE
------------------------------------------------
-Código base previo:
-- Estructura de clases, persistencia binaria, UI wxWidgets, simulador,
-  optimizador y permisos por rol.
-
-Generado/modificado significativamente con IA:
-- Check-in/check-out con horas y huéspedes completos.
-- Vencimientos 10:00/15:00 y no-show.
-- Pagos con extras pendientes y saldo efectivo.
-- Correcciones de UTF-8/Format y estabilidad del temporizador.
-- Persistencia automática y exportación de clientes (Excel/CSV fallback).
-- Documentación técnica y de uso alineada con el código final.
-
-VERIFICACIÓN HUMANA
--------------------
-- Build debug/release compilado sin errores (g++ -std=c++14, wxWidgets).
-- Prueba de lógica de pagos: reserva base 8000, pago inicial 8000, check-out con
-  2 noches extra -> pendiente 8000, pago extra 8000 -> pendiente 0.
-- Prueba de persistencia: crear/modificar/eliminar habitación, huésped y reserva,
-  recargar desde .dat y verificar estado.
-- Verificación manual/smoke GUI (arranque con DISPLAY=:0) y revisión de popup de
-  check-in tardío, vencimientos y exportación.
+5) Documentación relacionada
+- Modelo de objetos: docs/modelo_objetos.md
+- Instalación/paquete: packaging/README.md y packaging/build-package.sh
