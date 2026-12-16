@@ -8,6 +8,9 @@
 #include <wx/filedlg.h>
 #include <wx/buffer.h>
 #include <wx/datetime.h>
+#include <wx/image.h>
+#include <wx/mstream.h>
+#include "splash.h"
 
 #include <algorithm>
 #include <cstring>
@@ -585,8 +588,15 @@ void WinHotel::AplicarPermisosDeSesion() {
 
 WinHotel::DialogLogin::DialogLogin(wxWindow* parent, Sesion& sesion)
 	: LoginDialog(parent), m_sesion(sesion), m_exitoso(false) {
+	wxMemoryInputStream stream(splashJpegData, splashJpegData_len);
+	wxImage img(stream, wxBITMAP_TYPE_JPEG);
+	if (img.IsOk()) {
+		img.Rescale(1074, 405, wxIMAGE_QUALITY_HIGH);
+		m_bitmap2->SetBitmap(wxBitmap(img));
+	}
 	SetMinSize(wxSize(250, 250));
 	Fit();
+	Centre(wxBOTH);
 }
 
 void WinHotel::DialogLogin::OnIngresar(wxCommandEvent& event) {

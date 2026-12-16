@@ -1074,40 +1074,46 @@ LoginDialog::LoginDialog( wxWindow* parent, wxWindowID id, const wxString& title
 {
 	this->SetSizeHints( wxDefaultSize, wxDefaultSize );
 
+	wxBoxSizer* bSizer25;
+	bSizer25 = new wxBoxSizer( wxVERTICAL );
+
+	m_bitmap2 = new wxStaticBitmap( this, wxID_ANY, wxBitmap( wxT("../splash_1120x423.jpeg"), wxBITMAP_TYPE_ANY ), wxDefaultPosition, wxSize( 1074,405 ), 0 );
+	m_bitmap2->SetMaxSize( wxSize( 1000,800 ) );
+
+	bSizer25->Add( m_bitmap2, 1, wxALL, 5 );
+
 	wxBoxSizer* SizerLogin;
-	SizerLogin = new wxBoxSizer( wxVERTICAL );
+	SizerLogin = new wxBoxSizer( wxHORIZONTAL );
 
 	wxBoxSizer* bSizer19;
-	bSizer19 = new wxBoxSizer( wxVERTICAL );
+	bSizer19 = new wxBoxSizer( wxHORIZONTAL );
 
 	m_staticTextLogin = new wxStaticText( this, wxID_ANY, wxT("Acceso al sistema"), wxDefaultPosition, wxDefaultSize, 0 );
 	m_staticTextLogin->Wrap( -1 );
-	bSizer19->Add( m_staticTextLogin, 1, wxALL|wxALIGN_CENTER_HORIZONTAL, 5 );
+	bSizer19->Add( m_staticTextLogin, 1, wxALL|wxALIGN_CENTER_HORIZONTAL|wxALIGN_CENTER_VERTICAL, 5 );
 
 
-	SizerLogin->Add( bSizer19, 0, wxEXPAND, 5 );
+	SizerLogin->Add( bSizer19, 1, wxEXPAND, 5 );
 
-	wxFlexGridSizer* fgSizer12;
-	fgSizer12 = new wxFlexGridSizer( 0, 2, 0, 5 );
-	fgSizer12->SetFlexibleDirection( wxBOTH );
-	fgSizer12->SetNonFlexibleGrowMode( wxFLEX_GROWMODE_SPECIFIED );
+	wxBoxSizer* bSizer24;
+	bSizer24 = new wxBoxSizer( wxHORIZONTAL );
 
 	m_staticTextUsuario = new wxStaticText( this, wxID_ANY, wxT("Usuario:"), wxDefaultPosition, wxDefaultSize, 0 );
 	m_staticTextUsuario->Wrap( -1 );
-	fgSizer12->Add( m_staticTextUsuario, 0, wxALL|wxALIGN_CENTER_VERTICAL, 5 );
+	bSizer24->Add( m_staticTextUsuario, 0, wxALL|wxALIGN_CENTER_VERTICAL, 5 );
 
 	m_txtUsuario = new wxTextCtrl( this, wxID_ANY, wxEmptyString, wxDefaultPosition, wxDefaultSize, 0 );
-	fgSizer12->Add( m_txtUsuario, 0, wxALL, 5 );
+	bSizer24->Add( m_txtUsuario, 0, wxALL, 5 );
 
 	m_staticTextClave = new wxStaticText( this, wxID_ANY, wxT("Clave:"), wxDefaultPosition, wxDefaultSize, 0 );
 	m_staticTextClave->Wrap( -1 );
-	fgSizer12->Add( m_staticTextClave, 0, wxALL|wxALIGN_CENTER_VERTICAL, 5 );
+	bSizer24->Add( m_staticTextClave, 0, wxALL|wxALIGN_CENTER_VERTICAL, 5 );
 
 	m_txtClave = new wxTextCtrl( this, wxID_ANY, wxEmptyString, wxDefaultPosition, wxDefaultSize, wxTE_PASSWORD );
-	fgSizer12->Add( m_txtClave, 0, wxALL, 5 );
+	bSizer24->Add( m_txtClave, 0, wxALL, 5 );
 
 
-	SizerLogin->Add( fgSizer12, 1, wxEXPAND, 5 );
+	SizerLogin->Add( bSizer24, 1, wxEXPAND, 5 );
 
 	wxBoxSizer* SizerBtns;
 	SizerBtns = new wxBoxSizer( wxHORIZONTAL );
@@ -1122,7 +1128,10 @@ LoginDialog::LoginDialog( wxWindow* parent, wxWindowID id, const wxString& title
 	SizerLogin->Add( SizerBtns, 0, wxEXPAND, 5 );
 
 
-	this->SetSizer( SizerLogin );
+	bSizer25->Add( SizerLogin, 0, wxALIGN_CENTER_HORIZONTAL, 5 );
+
+
+	this->SetSizer( bSizer25 );
 	this->Layout();
 
 	this->Centre( wxBOTH );

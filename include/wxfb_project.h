@@ -34,6 +34,7 @@
 #include <wx/notebook.h>
 #include <wx/frame.h>
 #include <wx/dialog.h>
+#include <wx/statbmp.h>
 #include <wx/scrolwin.h>
 
 ///////////////////////////////////////////////////////////////////////////
@@ -282,6 +283,7 @@ class LoginDialog : public wxDialog
 	private:
 
 	protected:
+		wxStaticBitmap* m_bitmap2;
 		wxStaticText* m_staticTextLogin;
 		wxStaticText* m_staticTextUsuario;
 		wxTextCtrl* m_txtUsuario;
@@ -297,7 +299,7 @@ class LoginDialog : public wxDialog
 
 	public:
 
-		LoginDialog( wxWindow* parent, wxWindowID id = wxID_ANY, const wxString& title = wxEmptyString, const wxPoint& pos = wxDefaultPosition, const wxSize& size = wxSize( 190,200 ), long style = wxDEFAULT_DIALOG_STYLE );
+		LoginDialog( wxWindow* parent, wxWindowID id = wxID_ANY, const wxString& title = wxT("Inicio de Sesión"), const wxPoint& pos = wxDefaultPosition, const wxSize& size = wxSize( 631,200 ), long style = wxDEFAULT_DIALOG_STYLE );
 
 		~LoginDialog();
 
