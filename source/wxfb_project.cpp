@@ -1077,7 +1077,7 @@ LoginDialog::LoginDialog( wxWindow* parent, wxWindowID id, const wxString& title
 	wxBoxSizer* bSizer25;
 	bSizer25 = new wxBoxSizer( wxVERTICAL );
 
-	m_bitmap2 = new wxStaticBitmap( this, wxID_ANY, wxBitmap( wxT("../splash_1120x423.jpeg"), wxBITMAP_TYPE_ANY ), wxDefaultPosition, wxSize( 1074,405 ), 0 );
+	m_bitmap2 = new wxStaticBitmap( this, wxID_ANY, wxNullBitmap, wxDefaultPosition, wxSize( 1074,405 ), 0 );
 	m_bitmap2->SetMaxSize( wxSize( 1000,800 ) );
 
 	bSizer25->Add( m_bitmap2, 1, wxALL, 5 );

@@ -10948,7 +10948,7 @@
             <property name="aui_row">0</property>
             <property name="best_size"></property>
             <property name="bg"></property>
-            <property name="bitmap">Load From File; splash_1120x423.jpeg</property>
+            <property name="bitmap"></property>
             <property name="caption"></property>
             <property name="caption_visible">1</property>
             <property name="center_pane">0</property>
@@ -10969,7 +10969,7 @@
             <property name="id">wxID_ANY</property>
             <property name="max_size"></property>
             <property name="maximize_button">0</property>
-            <property name="maximum_size">1000,800</property>
+            <property name="maximum_size"></property>
             <property name="min_size"></property>
             <property name="minimize_button">0</property>
             <property name="minimum_size"></property>
@@ -10983,7 +10983,7 @@
             <property name="pos"></property>
             <property name="resize">Resizable</property>
             <property name="show">1</property>
-            <property name="size">1074,405</property>
+            <property name="size">1074,550</property>
             <property name="subclass">; ; forward_declare</property>
             <property name="toolbar_pane">0</property>
             <property name="tooltip"></property>
@@ -11005,7 +11005,7 @@
               <property name="border">5</property>
               <property name="flag">wxEXPAND</property>
               <property name="proportion">1</property>
-              <object class="wxBoxSizer" expanded="true">
+              <object class="wxBoxSizer" expanded="false">
                 <property name="minimum_size"></property>
                 <property name="name">bSizer19</property>
                 <property name="orient">wxHORIZONTAL</property>
@@ -11078,7 +11078,7 @@
               <property name="border">5</property>
               <property name="flag">wxEXPAND</property>
               <property name="proportion">1</property>
-              <object class="wxBoxSizer" expanded="true">
+              <object class="wxBoxSizer" expanded="false">
                 <property name="minimum_size"></property>
                 <property name="name">bSizer24</property>
                 <property name="orient">wxHORIZONTAL</property>
