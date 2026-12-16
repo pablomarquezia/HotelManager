@@ -5,8 +5,12 @@ HERRAMIENTAS UTILIZADAS
 -----------------------
 - Kilo Code (asistente de codificación basado en LLM): trabajo inicial sobre
   checkout, pagos, vencimientos y check-in temprano/tardío (diciembre 2026).
-- OpenCode / modelo Big Pickle: corrección de estabilidad, codificación de
-  mensajes, pagos con cargos extra y documentación (14 de diciembre de 2026).
+- OpenCode / modelo Big Pickle: correcciones de estabilidad, codificación,
+  pagos/extras, documentación y ajustes de UI/persistencia (14-16 de diciembre
+  de 2026).
+- Cline (asistente de codificación con LLM): refactor de estructura/repositorios,
+  ajustes de GUI y correcciones varias visibles en el historial git (diciembre
+  2026).
 
 El código resultante fue revisado, compilado y probado en build debug.
 
@@ -34,7 +38,7 @@ PARTES DEL PROYECTO DONDE SE USÓ IA
      esta documentación usan 10:00 como hora de aviso.
 
 3. CHECK-IN COMPLETO Y PESTAÑA "CLIENTES"
-   Archivos: WinHotel.cpp, GestorHotel.cpp, Estadia.h, wxfb_project(en_curso).fbp
+   Archivos: WinHotel.cpp, GestorHotel.cpp, Estadia.h, wxfb_project.fbp
    - Check-in con una fila por persona hospedada: DNI, nombre, apellido y correo.
    - RegistrarCheckIn valida cantidad exacta y DNIs únicos, crea/actualiza clientes
      y guarda dnisHuespedes en la estadía.
@@ -74,13 +78,32 @@ CORRECCIONES Y MEJORAS VARIAS
   de reserva no reutilizados si hay estadías o pagos asociados.
 - Compilación verificada con g++ -std=c++14 y wx-config.
 
+6. PERSISTENCIA, EXPORTACIÓN Y AJUSTES DE UI (OpenCode / Big Pickle)
+   Archivos: GestorHotel.h, GestorHotel.cpp, WinHotel.h, WinHotel.cpp,
+   ReservaRepository.h/.cpp, packaging/build-package.sh, wxfb_project.fbp,
+   include/wxExcelManipulator.h, source/wxExcelManipulator.cpp
+   - Persistencia automática al crear/modificar/eliminar habitaciones, huéspedes
+     y reservas; y al mutar estado en check-in/check-out, pagos y bajas por
+     no-show. GuardarReservas() persiste reservas.dat y reservas_meta.dat.
+   - ReservaMeta convertida a class (encapsulamiento).
+   - Exportación de clientes desde Estadísticas: botón "Exportar clientes (XLS)".
+     Se usa wxExcelManipulator (OLE/Excel) y, si no hay Excel, fallback CSV (;,
+     UTF-8 con BOM) para generar el archivo igual en Linux.
+   - UI/permisos: ventana maximizada al inicio; exportación deshabilitada para rol
+     Mantenimiento.
+   - Login: se eliminó la carga del splash por ruta relativa al CWD; se usa la
+     imagen embebida (splash.h).
+
 INTERACCIONES DOCUMENTADAS
 --------------------------
 - Plan inicial de la iteración anterior:
   .local/share/kilo/plans/1796830487452-checkout-pago-y-extencion.md
 - Decisiones de diseño históricas (D1-D5): firma con FechaHora, recargo de
   early check-in, cargo de late check-out y reutilización de TipoPago::Saldo.
-- La documentación vigente se encuentra en `docs/modelo_objetos.txt` y `notas.md`.
+- Sesiones OpenCode (diciembre 2026): pedidos de corrección de segfault UTF-8,
+  guardado automático, exportación de clientes, ajuste de splash/CWD y permisos
+  de UI; las respuestas incluyeron cambios de código y verificación por compilación.
+- La documentación técnica vigente se encuentra en `docs/modelo_objetos.md`.
 
 CÓDIGO GENERADO POR IA VS CÓDIGO BASE EXISTENTE
 -----------------------------------------------
@@ -93,11 +116,15 @@ Generado/modificado significativamente con IA:
 - Vencimientos 10:00/15:00 y no-show.
 - Pagos con extras pendientes y saldo efectivo.
 - Correcciones de UTF-8/Format y estabilidad del temporizador.
+- Persistencia automática y exportación de clientes (Excel/CSV fallback).
 - Documentación técnica y de uso alineada con el código final.
 
 VERIFICACIÓN HUMANA
 -------------------
-- Build debug compilado sin errores.
+- Build debug/release compilado sin errores (g++ -std=c++14, wxWidgets).
 - Prueba de lógica de pagos: reserva base 8000, pago inicial 8000, check-out con
   2 noches extra -> pendiente 8000, pago extra 8000 -> pendiente 0.
-- Verificación manual del popup de check-in tardío y del flujo de vencimientos.
+- Prueba de persistencia: crear/modificar/eliminar habitación, huésped y reserva,
+  recargar desde .dat y verificar estado.
+- Verificación manual/smoke GUI (arranque con DISPLAY=:0) y revisión de popup de
+  check-in tardío, vencimientos y exportación.
