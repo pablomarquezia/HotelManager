@@ -542,6 +542,7 @@ void WinHotel::AplicarPermisosDeSesion() {
 
 		btnEstCalcular->Enable(false);
 		btnEstComprobante->Enable(false);
+		btnEstExportarClientes->Enable(false);
 		m_choiceEstTipo->Enable(false);
 
 		btnResOpciones->Enable(false);
