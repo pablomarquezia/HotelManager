@@ -6,6 +6,7 @@ release.lnx/
 
 # Data files (generated at runtime)
 *.dat
+!demo/*.dat
 comprobante.txt
 
 # Backups and temporary files
